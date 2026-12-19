@@ -98,7 +98,7 @@
         </div>
         <div>
           <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">Mundari Chatbot Lab</h1>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Mundari (Devanagari) · Hindi · English</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Mundari · Hinglish · Hindi · English</p>
         </div>
       </div>
 
@@ -108,7 +108,7 @@
           <button id="bRule" type="button" class="px-3 py-1.5 rounded-[10px] text-xs font-semibold transition">Rule-based</button>
           <button id="bLlm" type="button" class="px-3 py-1.5 rounded-[10px] text-xs font-semibold transition">Grounded AI</button>
         </div>
-        <button id="bTr" type="button" class="px-3 py-1.5 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 transition">HI/EN: On</button>
+        <button id="bTr" type="button" class="px-3 py-1.5 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Translations: On</button>
         <button id="bInstall" type="button" class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">Install App</button>
         <button id="bVoiceToggle" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 transition">🔊 Voice: On</button>
         <button id="bTheme" type="button" aria-label="Toggle dark mode" class="p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
@@ -119,11 +119,11 @@
     </header>
 
     <!-- Tabs -->
-    <nav class="flex items-center justify-between gap-2 py-2.5">
-      <div class="flex items-center gap-1.5 overflow-x-auto">
+    <nav class="flex flex-wrap items-center justify-between gap-2 py-2.5">
+      <div class="flex flex-wrap items-center gap-1.5">
         <button data-tab="chat" type="button" class="tab-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition whitespace-nowrap">Chat Lab</button>
         <button data-tab="phrasebook" type="button" class="tab-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition whitespace-nowrap">Phrasebook <span id="phraseCountBadge" class="ml-1 text-[11px] px-1.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700">46</span></button>
-        <button data-tab="settings" type="button" class="tab-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition whitespace-nowrap">Voice &amp; Settings</button>
+        <button data-tab="settings" type="button" class="tab-btn px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition whitespace-nowrap">Voice &amp; Settings</button>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <button id="bStopSpeak" type="button" class="hidden px-2.5 py-1 rounded-full text-xs font-medium bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 hover:bg-rose-200 dark:hover:bg-rose-900/60 transition">Stop audio</button>
@@ -162,7 +162,7 @@
               <line x1="8" y1="23" x2="16" y2="23"/>
             </svg>
           </button>
-          <input type="text" id="inp" autocomplete="off" placeholder="Type or speak in Mundari, Hindi, or English…" class="devanagari flex-1 min-w-0 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 transition">
+          <input type="text" id="inp" autocomplete="off" placeholder="Mundari, Hinglish, Hindi, or English…" class="devanagari flex-1 min-w-0 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 transition">
           <button id="send" type="submit" class="shrink-0 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-sm font-semibold transition">Send</button>
         </form>
       </section>
@@ -240,7 +240,7 @@
 
         <!-- Search & Category Filter -->
         <div class="mb-3 flex flex-wrap gap-2 items-center">
-          <input id="phraseSearch" type="text" placeholder="Search Mundari, Hindi, English, or keyword…" class="devanagari flex-1 min-w-[200px] sm:max-w-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40">
+          <input id="phraseSearch" type="text" placeholder="Search Mundari, Hinglish, Hindi, English…" class="devanagari flex-1 min-w-[200px] sm:max-w-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40">
           <select id="phraseCategory" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm">
             <option value="ALL">All categories</option>
           </select>
@@ -277,6 +277,7 @@
           <select id="selTtsText" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm">
             <option value="mundari">Mundari (Devanagari)</option>
             <option value="mundari_hindi">Mundari + Hindi</option>
+            <option value="hinglish">Hinglish (Romanized)</option>
             <option value="hindi">Hindi meaning only</option>
             <option value="english">English meaning only</option>
           </select>
@@ -1163,7 +1164,7 @@ const STARTERS = [
   "Translate “quantum computer” to Mundari"
 ];
 
-const STORAGE_KEY = "mundari_chatbot_lab_v7";
+const STORAGE_KEY = "mundari_chatbot_lab_v8";
 const $ = id => document.getElementById(id);
 
 let state = {
@@ -1319,17 +1320,136 @@ function updateBanner() {
   }
 }
 
+// Devanagari -> Hinglish (Romanized) transliterator for input matching & output display
+const DEVA_CONS = {
+  "क":"k","ख":"kh","ग":"g","घ":"gh","ङ":"ng",
+  "च":"ch","छ":"chh","ज":"j","झ":"jh","ञ":"ny",
+  "ट":"t","ठ":"th","ड":"d","ढ":"dh","ण":"n",
+  "त":"t","थ":"th","द":"d","ध":"dh","न":"n",
+  "प":"p","फ":"ph","ब":"b","भ":"bh","म":"m",
+  "य":"y","र":"r","ल":"l","व":"v","श":"sh","ष":"sh","स":"s","ह":"h",
+  "ड़":"r","ढ़":"rh","ज़":"z","फ़":"f","क़":"q","ख़":"kh","ग़":"g"
+};
+const DEVA_VOW = {
+  "अ":"a","आ":"aa","इ":"i","ई":"ee","उ":"u","ऊ":"oo","ऋ":"ri",
+  "ए":"e","ऐ":"ai","ओ":"o","औ":"au","ऑ":"o","ऍ":"e"
+};
+const DEVA_MATRA = {
+  "ा":"a","ि":"i","ी":"i","ु":"u","ू":"u","ृ":"ri",
+  "े":"e","ै":"ai","ो":"o","ौ":"au","ॉ":"o","ॅ":"e"
+};
+function devaToHinglish(str) {
+  const input = String(str || "").replace(/\([^)]*\)/g, " ").replace(/[:;]/g, "");
+  let out = "";
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i];
+    const next = input[i + 1] || "";
+    if (DEVA_CONS[ch]) {
+      if (next === "़" && DEVA_CONS[ch + next]) {
+        const combo = DEVA_CONS[ch + next];
+        const after = input[i + 2] || "";
+        if (after === "्") { out += combo; i += 2; }
+        else if (DEVA_MATRA[after]) { out += combo + DEVA_MATRA[after]; i += 2; }
+        else { out += combo + ((after && after !== " " && !/[?।!,.-]/.test(after)) ? "a" : ""); i += 1; }
+      } else if (next === "्") {
+        out += DEVA_CONS[ch];
+        i++;
+      } else if (DEVA_MATRA[next]) {
+        out += DEVA_CONS[ch] + DEVA_MATRA[next];
+        i++;
+      } else {
+        const isEnd = !next || /[\s?।!,.;:]/.test(next);
+        out += DEVA_CONS[ch] + (isEnd ? "" : "a");
+      }
+    } else if (DEVA_VOW[ch]) {
+      out += DEVA_VOW[ch];
+    } else if (ch === "ं" || ch === "ँ") {
+      out += "n";
+    } else if (ch === "ः") {
+      out += "h";
+    } else if (ch === "।") {
+      out += ".";
+    } else if (ch === "्" || ch === "़") {
+      // skip standalone virama/nukta
+    } else {
+      out += ch;
+    }
+  }
+  return out.replace(/\s+/g, " ").trim();
+}
+
+function getEntryHinglish(r) {
+  const munHl = devaToHinglish(r.m);
+  const hiHl = r.h ? devaToHinglish(r.h) : "";
+  return { munHl, hiHl };
+}
+
+function getKeywordsWithHinglish(r) {
+  const out = [...(r.k || [])];
+  if (r.q) {
+    const qHl = devaToHinglish(r.q);
+    if (qHl) out.push(qHl);
+    if (r.qh) out.push(devaToHinglish(r.qh));
+  } else {
+    const mHl = devaToHinglish(r.m);
+    if (mHl) out.push(mHl);
+    if (r.h) out.push(devaToHinglish(r.h));
+  }
+  return out;
+}
+
+// Common Hinglish fuzzy aliases (normalized)
+const HINGLISH_SYNONYMS = {
+  "tumhara naam kya hai": "what is your name",
+  "aapka naam kya hai": "what is your name",
+  "aapka kya naam hai": "what is your name",
+  "tera naam kya hai": "what is your name",
+  "naam kya hai": "what is your name",
+  "kaise ho": "how are you",
+  "kaise hain": "how are you",
+  "kya haal hai": "how are you",
+  "main kaun hun": "who am i",
+  "main kaun hoon": "who am i",
+  "hum kaun hain": "who are we",
+  "woh kaun hai": "who is he/she",
+  "ve kaun hain": "who are they",
+  "ye kaun ladka hai": "who is this boy",
+  "woh kaun ladki hai": "who is that girl",
+  "pitaji ka naam kya hai": "what is your father's name",
+  "kitne bache hain": "how many children do you have",
+  "khana khaya": "did you have the food",
+  "kya tumne khana khaya": "did you have the food",
+  "kya aapne khana khaya": "did you have the food",
+  "paani kahan se peete ho": "where do you all drink water from",
+  "gaon ka rasta kaisa hai": "how is the village road",
+  "gaadi kahan chadhte ho": "where do you board the vehicle",
+  "gadi kahan chadhte ho": "where do you board the vehicle",
+  "kahan nachte ho": "where do you all dance",
+  "kahan nachte hain": "where do you all dance",
+  "shadi shuda ho": "are you married",
+  "hospital hai kya": "is there a hospital in the village or not",
+  "aspatal hai kya": "is there a hospital in the village or not",
+  "school hai kya": "is there any school or not",
+  "bazaar hai kya": "is there any market nearby",
+  "bazar hai kya": "is there any market nearby",
+  "ilaj kahan karate ho": "where do you get treatment"
+};
+
 // Rule matching
 const norm = s => String(s).toLowerCase().replace(/\([^)]*\)/g, " ").replace(/[?।!,;]/g, " ").replace(/\s+/g, " ").trim();
 function matchRule(text) {
-  const l = norm(text);
+  const rawNorm = norm(text);
+  const l = HINGLISH_SYNONYMS[rawNorm] ? norm(HINGLISH_SYNONYMS[rawNorm]) : rawNorm;
+  const lHl = /[ऀ-ॿ]/.test(rawNorm) ? norm(devaToHinglish(rawNorm)) : rawNorm;
   let strong = null, loose = null;
-  for (const r of state.rules) for (const raw of r.k) {
+  for (const r of state.rules) for (const raw of getKeywordsWithHinglish(r)) {
     const k = norm(raw); if (!k) continue;
     const multi = k.includes(" "), ascii = !/[^\x00-\x7F]/.test(k);
     if (!multi && k.length < (ascii ? 3 : 4)) continue;
+    const target = ascii ? (l === rawNorm ? lHl : l) : l;
     const hit = ascii
-      ? new RegExp("(^|[^a-z0-9])" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|[^a-z0-9])").test(l)
+      ? (new RegExp("(^|[^a-z0-9])" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|[^a-z0-9])").test(target) ||
+         new RegExp("(^|[^a-z0-9])" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|[^a-z0-9])").test(rawNorm))
       : l.includes(k);
     if (!hit) continue;
     const c = { rule: r, keyword: raw, score: k.length + (l === k ? 100 : 0) + (r.q ? 1000 : 0) };
@@ -1354,6 +1474,7 @@ function ruleReply(text) {
     }
     return {
       mundari: m.rule.m,
+      hinglish: getEntryHinglish(m.rule).munHl,
       hindi: m.rule.h,
       english: m.rule.e,
       verified: true,
@@ -1390,6 +1511,7 @@ function parseJsonReply(rawText) {
   const obj = JSON.parse(match ? match[0] : cleaned);
   return {
     mundari: String(obj.mundari || "—"),
+    hinglish: String(obj.hinglish || (obj.mundari && obj.mundari !== "—" ? devaToHinglish(obj.mundari) : "")),
     hindi: String(obj.hindi || ""),
     english: String(obj.english || ""),
     verified: obj.verified !== false,
@@ -1406,6 +1528,7 @@ async function llmReply(userText) {
     if (m && m.exact) {
       return {
         mundari: m.rule.m,
+        hinglish: getEntryHinglish(m.rule).munHl,
         hindi: m.rule.h,
         english: m.rule.e,
         verified: true,
@@ -1544,6 +1667,7 @@ function speakTurnText(turn) {
   let text = turn.mundari && turn.mundari !== "—" ? turn.mundari : (turn.hindi || turn.english || "");
   if (state.ttsText === "mundari_hindi") text = [turn.mundari !== "—" ? turn.mundari : "", turn.hindi].filter(Boolean).join(". ");
   else if (state.ttsText === "hindi") text = turn.hindi || turn.english;
+  else if (state.ttsText === "hinglish") text = turn.hinglish || devaToHinglish(turn.mundari);
   else if (state.ttsText === "english") text = turn.english || turn.hindi;
   const useEn = state.ttsText === "english" || (turn.mundari === "—" && !turn.hindi);
   speak(text, useEn ? "en-IN" : "hi-IN");
@@ -1702,6 +1826,14 @@ function renderChat() {
       bubble.appendChild(mEl);
 
       if (state.showTr) {
+        const hlText = t.hinglish || (t.mundari && t.mundari !== "—" ? devaToHinglish(t.mundari) : "");
+        if (hlText && t.mundari && t.mundari !== "—") {
+          const hlEl = document.createElement("div");
+          hlEl.className = "text-xs text-amber-700 dark:text-amber-300/90 mt-1 italic";
+          hlEl.innerHTML = '<span class="not-italic font-semibold text-amber-600 dark:text-amber-400 mr-1">HL</span>';
+          hlEl.appendChild(document.createTextNode(hlText));
+          bubble.appendChild(hlEl);
+        }
         if (t.hindi) {
           const hEl = document.createElement("div");
           hEl.className = "devanagari text-xs text-slate-600 dark:text-slate-300 mt-1.5";
@@ -1731,7 +1863,7 @@ function renderChat() {
         cpBtn.type = "button";
         cpBtn.className = "inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200";
         cpBtn.textContent = "Copy";
-        cpBtn.onclick = () => copyText([t.mundari, t.hindi && "HI: " + t.hindi, t.english && "EN: " + t.english].filter(Boolean).join("\n"), "Reply copied");
+        cpBtn.onclick = () => copyText([t.mundari, (t.hinglish || (t.mundari && t.mundari !== "—" ? devaToHinglish(t.mundari) : "")) && ("HL: " + (t.hinglish || devaToHinglish(t.mundari))), t.hindi && "HI: " + t.hindi, t.english && "EN: " + t.english].filter(Boolean).join("\n"), "Reply copied");
 
         actions.appendChild(spkBtn);
         actions.appendChild(cpBtn);
@@ -1824,7 +1956,8 @@ function renderPhrasebook() {
     const rCat = r.category || r.note || "Custom";
     if (cat !== "ALL" && rCat !== cat) return false;
     if (!q) return true;
-    return (r.q || "").toLowerCase().includes(q) || (r.qh || "").toLowerCase().includes(q) || (r.qe || "").toLowerCase().includes(q) || r.m.toLowerCase().includes(q) || r.h.toLowerCase().includes(q) || r.e.toLowerCase().includes(q) || rCat.toLowerCase().includes(q) || r.k.some(k => String(k).toLowerCase().includes(q));
+    const _hl = devaToHinglish((r.q || "") + " " + r.m + " " + r.h).toLowerCase();
+    return _hl.includes(q) || (r.q || "").toLowerCase().includes(q) || (r.qh || "").toLowerCase().includes(q) || (r.qe || "").toLowerCase().includes(q) || r.m.toLowerCase().includes(q) || r.h.toLowerCase().includes(q) || r.e.toLowerCase().includes(q) || rCat.toLowerCase().includes(q) || r.k.some(k => String(k).toLowerCase().includes(q));
   });
 
   if (!filtered.length) {
@@ -1954,7 +2087,7 @@ function init() {
   });
 
   // Sync settings UI
-  $("bTr").textContent = "HI/EN: " + (state.showTr ? "On" : "Off");
+  $("bTr").textContent = "Trans: " + (state.showTr ? "On" : "Off");
   $("chkAutoSpeak").checked = state.autoSpeak;
   function syncVoiceBtn() {
     $("bVoiceToggle").textContent = state.autoSpeak ? "🔊 Voice: On" : "🔇 Voice: Off";
@@ -1992,7 +2125,7 @@ function init() {
   $("bTheme").onclick = () => { state.dark = !state.dark; applyTheme(); savePrefs(); };
   $("bTr").onclick = () => {
     state.showTr = !state.showTr;
-    $("bTr").textContent = "HI/EN: " + (state.showTr ? "On" : "Off");
+    $("bTr").textContent = "Trans: " + (state.showTr ? "On" : "Off");
     savePrefs();
     renderChat();
   };
