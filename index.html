@@ -122,6 +122,7 @@
     <nav class="flex flex-wrap items-center justify-between gap-2 py-2.5">
       <div class="flex flex-wrap items-center gap-1.5">
         <button data-tab="chat" type="button" class="tab-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition whitespace-nowrap">Chat Lab</button>
+        <button data-tab="live" type="button" class="tab-btn px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition whitespace-nowrap">Live Mode</button>
         <button data-tab="phrasebook" type="button" class="tab-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition whitespace-nowrap">Phrasebook <span id="phraseCountBadge" class="ml-1 text-[11px] px-1.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700">46</span></button>
         <button data-tab="settings" type="button" class="tab-btn px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition whitespace-nowrap">Voice &amp; Settings</button>
       </div>
@@ -205,6 +206,73 @@
 
       </aside>
     </main>
+
+        <!-- TAB 1B: LIVE TRIBAL LANGUAGE MODE -->
+    <section id="tab-live" class="hidden flex-1 flex-col gap-4 max-w-2xl w-full mx-auto">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm p-5 sm:p-6 flex flex-col items-center text-center gap-4">
+        <div class="w-full flex flex-wrap items-center justify-between gap-2">
+          <div class="text-left">
+            <h2 class="text-base sm:text-lg font-bold tracking-tight">Live Tribal Language Mode</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Real-time voice Q&amp;A &amp; translation grounded in your verified Hasada Mundari phrasebook.</p>
+          </div>
+          <span id="liveModeStatus" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Ready</span>
+        </div>
+
+        <!-- Direction Selector -->
+        <div class="w-full grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-2xl">
+          <button data-dir="auto" type="button" class="live-dir-btn px-2 py-2 rounded-xl text-[11px] font-semibold transition">Auto Q→A</button>
+          <button data-dir="hi-mun" type="button" class="live-dir-btn px-2 py-2 rounded-xl text-[11px] font-semibold transition">Hindi / HL → Mun</button>
+          <button data-dir="en-mun" type="button" class="live-dir-btn px-2 py-2 rounded-xl text-[11px] font-semibold transition">English → Mun</button>
+          <button data-dir="mun-hi" type="button" class="live-dir-btn px-2 py-2 rounded-xl text-[11px] font-semibold transition">Mundari → HI/EN</button>
+        </div>
+
+        <!-- Giant Voice Orb -->
+        <div class="py-3 flex flex-col items-center gap-3">
+          <button id="bLiveOrb" type="button" aria-label="Start or stop live voice mode" class="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white shadow-xl flex flex-col items-center justify-center gap-1 transition active:scale-95">
+            <svg class="w-10 h-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="23"/>
+              <line x1="8" y1="23" x2="16" y2="23"/>
+            </svg>
+            <span id="liveOrbLabel" class="text-[11px] font-bold uppercase tracking-wider">Tap to speak</span>
+          </button>
+
+          <label class="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+            <input id="chkLiveLoop" type="checkbox" class="accent-amber-600 w-4 h-4 rounded">
+            <span>Continuous hands-free loop (auto-listen next)</span>
+          </label>
+        </div>
+
+        <!-- Live Transcript Card -->
+        <div class="w-full text-left bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl p-3.5">
+          <div class="text-[10px] font-semibold uppercase tracking-wide text-slate-400 mb-1">You said</div>
+          <div id="liveHeard" class="devanagari text-sm sm:text-base text-slate-700 dark:text-slate-200 min-h-[24px]">Tap the mic orb and speak in Mundari, Hinglish, Hindi, or English…</div>
+        </div>
+
+        <!-- Live Output Card -->
+        <div id="liveReplyCard" class="w-full text-left bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 rounded-2xl p-4 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-400">Live Translation / Reply</span>
+            <span id="liveBadge" class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300">Offline verified</span>
+          </div>
+          <div id="liveOutMun" class="devanagari text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">जोहार!</div>
+          <div id="liveOutHl" class="text-sm text-amber-700 dark:text-amber-300 italic">johar!</div>
+          <div id="liveOutHi" class="devanagari text-xs sm:text-sm text-slate-700 dark:text-slate-300">HI: जोहार / नमस्ते!</div>
+          <div id="liveOutEn" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">EN: Greetings! Ready for live voice conversation.</div>
+          <div class="pt-2 flex items-center gap-2">
+            <button id="bLiveSpeakAgain" type="button" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition">🔊 Repeat aloud</button>
+            <button id="bLiveCopy" type="button" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800 transition">Copy</button>
+          </div>
+        </div>
+
+        <!-- Quick Live Phrase Pad -->
+        <div class="w-full text-left pt-1">
+          <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-400 mb-2">Quick Tap-to-Speak Phrases</div>
+          <div id="liveQuickPad" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+    </section>
 
     <!-- TAB 2: PHRASEBOOK MANAGER -->
     <section id="tab-phrasebook" class="hidden flex-1 flex-col gap-4">
@@ -321,9 +389,10 @@
         <div>
           <label for="selProvider" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Grounded AI provider</label>
           <select id="selProvider" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm">
-            <option value="demo">Built-in Grounded Simulator (no API key needed)</option>
-            <option value="gemini">Gemini API (bring your own key)</option>
-            <option value="custom">Custom HTTPS JSON endpoint</option>
+            <option value="demo">Built-in Grounded Simulator (offline, no key)</option>
+            <option value="gemini">Gemini API (live brain · free tier key)</option>
+            <option value="hf">Hugging Face / Fine-Tuned Mundari Model</option>
+            <option value="custom">Custom OpenAI / Cloudflare Worker Endpoint</option>
           </select>
         </div>
 
@@ -338,12 +407,37 @@
           </div>
         </div>
 
+        <div id="hfFields" class="hidden space-y-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+          <div>
+            <label for="inpHfUrl" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Hugging Face Inference / Model URL</label>
+            <input id="inpHfUrl" type="url" placeholder="https://api-inference.huggingface.co/models/your-user/mundari-model" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono">
+          </div>
+          <div>
+            <label for="inpHfToken" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Bearer Token (optional, kept on device)</label>
+            <input id="inpHfToken" type="password" placeholder="hf_..." class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono">
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Works with Hugging Face Inference API endpoints returning <code>generated_text</code> or JSON <code>{mundari, hinglish, hindi, english}</code>.</p>
+        </div>
+
         <div id="customFields" class="hidden space-y-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
           <div>
             <label for="inpCustomUrl" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">HTTPS POST Endpoint</label>
-            <input id="inpCustomUrl" type="url" placeholder="https://your-worker.example.com/chat" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono">
+            <input id="inpCustomUrl" type="url" placeholder="https://your-worker.example.com/v1/chat/completions" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono">
           </div>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400">Expects JSON response: <code>{"mundari":"","hindi":"","english":"","verified":true}</code></p>
+          <div>
+            <label for="inpCustomKey" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Bearer API Key (optional, kept on device)</label>
+            <input id="inpCustomKey" type="password" placeholder="sk-... or worker token" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono">
+          </div>
+          <div>
+            <label for="inpCustomModel" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Model name (optional)</label>
+            <input id="inpCustomModel" type="text" placeholder="e.g. llama-3-8b-mundari" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono">
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Accepts custom JSON <code>{mundari, hinglish, hindi, english, verified}</code> or OpenAI <code>choices[0].message.content</code>.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="bTestBrain" type="button" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition">Test Brain Connection</button>
+          <span id="brainTestStatus" class="text-xs text-slate-500 dark:text-slate-400"></span>
         </div>
 
         <div>
@@ -1164,7 +1258,7 @@ const STARTERS = [
   "Translate “quantum computer” to Mundari"
 ];
 
-const STORAGE_KEY = "mundari_chatbot_lab_v8";
+const STORAGE_KEY = "mundari_chatbot_lab_v10";
 const $ = id => document.getElementById(id);
 
 let state = {
@@ -1207,6 +1301,13 @@ function loadSaved() {
     if (d.recLang) state.recLang = d.recLang;
     if (d.provider) state.provider = d.provider;
     if (d.sys) $("sys").value = d.sys;
+    if (d.geminiKey) $("inpGeminiKey").value = d.geminiKey;
+    if (d.geminiModel) $("inpGeminiModel").value = d.geminiModel;
+    if (d.hfUrl) $("inpHfUrl").value = d.hfUrl;
+    if (d.hfToken) $("inpHfToken").value = d.hfToken;
+    if (d.customUrl) $("inpCustomUrl").value = d.customUrl;
+    if (d.customKey) $("inpCustomKey").value = d.customKey;
+    if (d.customModel) $("inpCustomModel").value = d.customModel;
   } catch (e) {}
 }
 
@@ -1223,7 +1324,14 @@ function savePrefs() {
       ttsVoiceURI: state.ttsVoiceURI,
       recLang: state.recLang,
       provider: state.provider,
-      sys: $("sys").value
+      sys: $("sys").value,
+      geminiKey: $("inpGeminiKey").value.trim(),
+      geminiModel: $("inpGeminiModel").value.trim(),
+      hfUrl: $("inpHfUrl").value.trim(),
+      hfToken: $("inpHfToken").value.trim(),
+      customUrl: $("inpCustomUrl").value.trim(),
+      customKey: $("inpCustomKey").value.trim(),
+      customModel: $("inpCustomModel").value.trim()
     }));
   } catch (e) {}
 }
@@ -1279,14 +1387,14 @@ function applyTheme() {
 
 // Tabs
 function setTab(tab) {
-  ["chat", "phrasebook", "settings"].forEach(t => {
+  ["chat", "live", "phrasebook", "settings"].forEach(t => {
     const el = $("tab-" + t);
     if (t === tab) {
       el.classList.remove("hidden");
-      if (t === "phrasebook") el.classList.add("flex");
+      if (t === "phrasebook" || t === "live") el.classList.add("flex");
     } else {
       el.classList.add("hidden");
-      if (t === "phrasebook") el.classList.remove("flex");
+      if (t === "phrasebook" || t === "live") el.classList.remove("flex");
     }
   });
   document.querySelectorAll(".tab-btn").forEach(b => {
@@ -1314,7 +1422,7 @@ function updateBanner() {
     $("bannerText").textContent = "Rule-based: matches keywords directly from your verified phrasebook.";
     $("providerPill").textContent = state.rules.length + " rules";
   } else {
-    const labels = { demo: "Grounded Sim", gemini: "Gemini API", custom: "Custom API" };
+    const labels = { demo: "Grounded Sim", gemini: "Gemini Brain", hf: "HF Mundari", custom: "Custom LLM" };
     $("bannerText").textContent = "Grounded AI: checks the phrasebook guardrails and flags unverified Mundari.";
     $("providerPill").textContent = labels[state.provider] || "AI";
   }
@@ -1598,8 +1706,66 @@ async function llmReply(userText) {
     }
   }
 
-  // Custom HTTPS endpoint
+  // Hugging Face / Fine-tuned Mundari model endpoint
+  if (state.provider === "hf") {
+    const hfUrl = $("inpHfUrl").value.trim();
+    const hfToken = $("inpHfToken").value.trim();
+    if (!hfUrl || !hfUrl.startsWith("https://")) {
+      return {
+        mundari: "—",
+        hindi: "",
+        english: "Enter a valid https:// Hugging Face Inference URL in Voice & Settings.",
+        verified: false,
+        warn: true,
+        badge: "Missing HF URL"
+      };
+    }
+    try {
+      const headers = { "Content-Type": "application/json" };
+      if (hfToken) headers["Authorization"] = "Bearer " + hfToken;
+      const msgs = buildMessages();
+      const prompt = msgs.map(m => (m.role === "assistant" ? "Assistant: " : "User: ") + m.content).join("\n\n") + "\n\nAssistant:";
+      const resp = await fetch(hfUrl, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ inputs: prompt, parameters: { max_new_tokens: 220, temperature: 0.2, return_full_text: false } })
+      });
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      const data = await resp.json();
+      const rawText = Array.isArray(data) ? (data[0]?.generated_text || "") : (data.generated_text || (typeof data === "string" ? data : JSON.stringify(data)));
+      try {
+        const parsed = parseJsonReply(rawText);
+        parsed.badge = parsed.verified ? "HF Mundari · grounded" : "HF Mundari · AI reply";
+        return parsed;
+      } catch (_) {
+        const clean = String(rawText || "").trim();
+        return {
+          mundari: clean || "—",
+          hinglish: clean ? devaToHinglish(clean) : "",
+          hindi: "",
+          english: "Free-text reply from Hugging Face model (verify spelling with a native speaker).",
+          verified: false,
+          warn: false,
+          src: "llm",
+          badge: "HF Mundari · live model"
+        };
+      }
+    } catch (e) {
+      return {
+        mundari: "—",
+        hindi: "",
+        english: "Hugging Face endpoint failed (" + (e.message || "network error") + "). Check URL/token or try again.",
+        verified: false,
+        warn: true,
+        badge: "HF error"
+      };
+    }
+  }
+
+  // Custom HTTPS / OpenAI-compatible endpoint (e.g. Cloudflare Worker)
   const url = $("inpCustomUrl").value.trim();
+  const cKey = $("inpCustomKey").value.trim();
+  const cModel = $("inpCustomModel").value.trim();
   if (!url || !url.startsWith("https://")) {
     return {
       mundari: "—",
@@ -1611,16 +1777,34 @@ async function llmReply(userText) {
     };
   }
   try {
+    const headers = { "Content-Type": "application/json" };
+    if (cKey) headers["Authorization"] = "Bearer " + cKey;
+    const payload = cModel ? { model: cModel, messages: buildMessages() } : { messages: buildMessages() };
     const resp = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: buildMessages() })
+      headers,
+      body: JSON.stringify(payload)
     });
     if (!resp.ok) throw new Error("HTTP " + resp.status);
     const data = await resp.json();
-    const parsed = parseJsonReply(typeof data === "string" ? data : JSON.stringify(data));
-    parsed.badge = parsed.verified ? "Custom API · grounded" : "Custom API · NOT verified";
-    return parsed;
+    const content = data.choices?.[0]?.message?.content;
+    const raw = content || (typeof data === "string" ? data : JSON.stringify(data));
+    try {
+      const parsed = parseJsonReply(raw);
+      parsed.badge = parsed.verified ? "Custom LLM · grounded" : "Custom LLM · NOT verified";
+      return parsed;
+    } catch (_) {
+      return {
+        mundari: String(raw || "—").trim(),
+        hinglish: devaToHinglish(String(raw || "")),
+        hindi: "",
+        english: "Unstructured reply from custom LLM endpoint.",
+        verified: false,
+        warn: false,
+        src: "llm",
+        badge: "Custom LLM · live"
+      };
+    }
   } catch (e) {
     return {
       mundari: "—",
@@ -2064,6 +2248,7 @@ function renderPhrasebook() {
 
 function updateProviderFields() {
   $("geminiFields").classList.toggle("hidden", state.provider !== "gemini");
+  $("hfFields").classList.toggle("hidden", state.provider !== "hf");
   $("customFields").classList.toggle("hidden", state.provider !== "custom");
   updateBanner();
   renderPayload();
@@ -2266,6 +2451,20 @@ function init() {
   $("inpGeminiModel").addEventListener("input", renderPayload);
   $("inpCustomUrl").addEventListener("input", renderPayload);
   $("sys").addEventListener("input", () => { savePrefs(); renderPayload(); });
+  ["inpGeminiKey","inpGeminiModel","inpHfUrl","inpHfToken","inpCustomUrl","inpCustomKey","inpCustomModel"].forEach(id => {
+    const el = $(id);
+    if (el) el.addEventListener("input", () => { savePrefs(); renderPayload(); });
+  });
+  $("bTestBrain").addEventListener("click", async () => {
+    $("brainTestStatus").textContent = "Testing…";
+    const r = await llmReply("आमअ: लुतुम चिना: तना ?");
+    if (!r.warn || r.mundari !== "—") {
+      $("brainTestStatus").textContent = "Connected ✓ (" + (r.badge || "OK") + ")";
+      toast("Brain ready: " + r.mundari);
+    } else {
+      $("brainTestStatus").textContent = "Failed: " + (r.english || r.badge);
+    }
+  });
 
   // Modal events
   $("modalCancel").onclick = closeConfirm;
@@ -2278,6 +2477,186 @@ function init() {
 }
 
 init();
+
+
+// Live Tribal Language Mode
+let liveDir = "auto";
+let liveRec = null;
+let liveActive = false;
+let liveLastOut = { mundari: "जोहार!", hinglish: "johar!", hindi: "जोहार / नमस्ते!", english: "Greetings! Ready for live voice conversation." };
+
+function setLiveDir(d) {
+  liveDir = d;
+  document.querySelectorAll(".live-dir-btn").forEach(b => {
+    const on = b.dataset.dir === d;
+    b.className = "live-dir-btn px-2 py-2 rounded-xl text-[11px] font-semibold transition " +
+      (on ? "bg-white dark:bg-slate-950 text-amber-700 dark:text-amber-400 shadow-sm" : "text-slate-600 dark:text-slate-300");
+  });
+}
+
+function renderLiveQuickPad() {
+  const pad = $("liveQuickPad");
+  if (!pad) return;
+  pad.innerHTML = "";
+  const picks = ["आमअ: लुतुम चिना: तना ?", "चिलिका मेना मेय ?", "जोहार हाले !", "हातु रे अस्पताल बानो:।", "मोटर कोता: रेपे दे: तना ?", "जपा: नाड़े: रे जान पीटि मेना ?", "अइञ् ओकोए तनिञ् ?"];
+  picks.forEach(p => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "devanagari px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-amber-400 hover:text-amber-700 dark:hover:text-amber-300 transition";
+    btn.textContent = p;
+    btn.onclick = () => processLiveInput(p);
+    pad.appendChild(btn);
+  });
+}
+
+function updateLiveCard(out, badge, isWarn = false) {
+  liveLastOut = out;
+  $("liveOutMun").textContent = out.mundari || "—";
+  $("liveOutHl").textContent = out.hinglish ? ("HL: " + out.hinglish) : "";
+  $("liveOutHi").textContent = out.hindi ? ("HI: " + out.hindi) : "";
+  $("liveOutEn").textContent = out.english ? ("EN: " + out.english) : "";
+  $("liveBadge").textContent = badge;
+  $("liveReplyCard").className = "w-full text-left rounded-2xl p-4 space-y-1.5 border " +
+    (isWarn
+      ? "bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900/60"
+      : "bg-amber-50/70 dark:bg-amber-950/30 border-amber-200/80 dark:border-amber-800/60");
+}
+
+async function processLiveInput(text) {
+  const cleaned = String(text || "").trim();
+  if (!cleaned) return;
+  $("liveHeard").textContent = cleaned;
+  let r;
+  if (state.mode === "llm") {
+    $("liveModeStatus").textContent = "Thinking…";
+    updateLiveCard({ mundari: "…", hinglish: "", hindi: "", english: "Asking live tribal language brain…" }, "Live AI brain", false);
+    r = await llmReply(cleaned);
+    // Fallback to verified local phrasebook if live API errors out
+    if (r.warn && /error|missing|invalid|key|endpoint/i.test(r.badge || "")) {
+      const fb = ruleReply(cleaned);
+      if (fb.verified) {
+        r = { ...fb, badge: "Offline fallback · " + (fb.badge || "phrasebook") };
+      }
+    }
+  } else {
+    r = ruleReply(cleaned);
+  }
+  const hl = r.hinglish || (r.mundari && r.mundari !== "—" ? devaToHinglish(r.mundari) : "");
+  const out = { mundari: r.mundari, hinglish: hl, hindi: r.hindi, english: r.english };
+  updateLiveCard(out, r.verified ? (r.badge || "Verified match") : (r.badge || "Not verified"), !!r.warn);
+
+  // Pick spoken text based on chosen Live direction
+  let speakText = r.mundari && r.mundari !== "—" ? r.mundari : (r.hindi || r.english);
+  let speakLang = "hi-IN";
+  if (liveDir === "mun-hi") {
+    speakText = r.hindi || r.english || r.mundari;
+    speakLang = r.hindi ? "hi-IN" : "en-IN";
+  } else if (liveDir === "en-mun" || liveDir === "hi-mun" || liveDir === "auto") {
+    speakText = r.mundari && r.mundari !== "—" ? r.mundari : (r.hindi || r.english);
+    speakLang = (r.mundari && r.mundari !== "—") || r.hindi ? "hi-IN" : "en-IN";
+  }
+  speakLiveThenMaybeLoop(speakText, speakLang);
+}
+
+function speakLiveThenMaybeLoop(text, lang) {
+  const spoken = cleanForSpeech(text);
+  if (!spoken || !("speechSynthesis" in window)) {
+    if ($("chkLiveLoop").checked && liveActive) setTimeout(() => startLiveListening(), 500);
+    return;
+  }
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(spoken);
+    const voices = window.speechSynthesis.getVoices() || [];
+    const chosen = (state.ttsVoiceURI && voices.find(v => v.voiceURI === state.ttsVoiceURI))
+      || voices.find(v => v.lang.toLowerCase().startsWith(lang.split("-")[0]))
+      || voices.find(v => v.lang.toLowerCase().includes("in"));
+    if (chosen) u.voice = chosen;
+    u.lang = chosen ? chosen.lang : lang;
+    u.rate = state.ttsRate;
+    u.onstart = () => { $("liveModeStatus").textContent = "Speaking…"; $("bStopSpeak").classList.remove("hidden"); };
+    u.onend = () => {
+      $("bStopSpeak").classList.add("hidden");
+      $("liveModeStatus").textContent = "Ready";
+      if ($("chkLiveLoop").checked && liveActive && !$("tab-live").classList.contains("hidden")) {
+        setTimeout(() => startLiveListening(), 450);
+      }
+    };
+    u.onerror = () => { $("bStopSpeak").classList.add("hidden"); $("liveModeStatus").textContent = "Ready"; };
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+function initLiveRec() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return null;
+  const r = new SR();
+  r.continuous = false;
+  r.interimResults = true;
+  r.onstart = () => {
+    liveActive = true;
+    $("liveModeStatus").textContent = "Listening…";
+    $("liveOrbLabel").textContent = "Listening…";
+    $("bLiveOrb").classList.add("mic-active", "from-rose-500", "to-red-600");
+    $("bLiveOrb").classList.remove("from-amber-500", "to-orange-600");
+  };
+  r.onresult = e => {
+    let t = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) t += e.results[i][0].transcript;
+    $("liveHeard").textContent = t;
+  };
+  r.onerror = e => {
+    liveActive = false;
+    $("liveModeStatus").textContent = e.error === "not-allowed" ? "Mic blocked" : "Error";
+    toast(e.error === "not-allowed" ? "Allow microphone permission in Chrome" : "Voice error: " + e.error);
+  };
+  r.onend = () => {
+    $("liveOrbLabel").textContent = "Tap to speak";
+    $("bLiveOrb").classList.remove("mic-active", "from-rose-500", "to-red-600");
+    $("bLiveOrb").classList.add("from-amber-500", "to-orange-600");
+    const heard = $("liveHeard").textContent.trim();
+    if (liveActive && heard && !heard.startsWith("Tap the mic orb")) {
+      processLiveInput(heard);
+    } else {
+      liveActive = false;
+      $("liveModeStatus").textContent = "Ready";
+    }
+  };
+  return r;
+}
+
+function startLiveListening() {
+  if (!liveRec) liveRec = initLiveRec();
+  if (!liveRec) { toast("Voice recognition not supported here"); return; }
+  try {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    liveRec.lang = liveDir === "en-mun" ? "en-IN" : state.recLang;
+    liveRec.start();
+  } catch (e) {}
+}
+
+function initLiveModeUI() {
+  document.querySelectorAll(".live-dir-btn").forEach(b => b.addEventListener("click", () => setLiveDir(b.dataset.dir)));
+  setLiveDir("auto");
+  renderLiveQuickPad();
+  $("bLiveOrb").addEventListener("click", () => {
+    if (liveActive && liveRec) {
+      liveActive = false;
+      try { liveRec.stop(); } catch (e) {}
+      $("liveModeStatus").textContent = "Stopped";
+    } else {
+      startLiveListening();
+    }
+  });
+  $("bLiveSpeakAgain").addEventListener("click", () => {
+    const txt = liveDir === "mun-hi" ? (liveLastOut.hindi || liveLastOut.english) : (liveLastOut.mundari !== "—" ? liveLastOut.mundari : liveLastOut.hindi);
+    speak(txt, liveDir === "mun-hi" && !liveLastOut.hindi ? "en-IN" : "hi-IN");
+  });
+  $("bLiveCopy").addEventListener("click", () => {
+    copyText([liveLastOut.mundari, liveLastOut.hinglish && ("HL: " + liveLastOut.hinglish), liveLastOut.hindi && ("HI: " + liveLastOut.hindi), liveLastOut.english && ("EN: " + liveLastOut.english)].filter(Boolean).join("\n"), "Live reply copied");
+  });
+}
+initLiveModeUI();
 
 // PWA Service Worker & Install Prompt
 if ("serviceWorker" in navigator) {
