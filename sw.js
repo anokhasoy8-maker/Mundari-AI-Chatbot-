@@ -1,4 +1,4 @@
-const CACHE_NAME = "mundari-ai-v1";
+const CACHE_NAME = "mundari-ai-v2";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -15,18 +15,30 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// Network-first for HTML pages so GitHub Pages updates appear immediately, cache fallback for offline
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).then((resp) => {
-        if (resp && resp.status === 200 && resp.type === "basic") {
+  const req = event.request;
+  const isHtml = req.mode === "navigate" || req.url.endsWith(".html") || req.url.endsWith("/");
+  if (isHtml) {
+    event.respondWith(
+      fetch(req).then((resp) => {
+        if (resp && resp.status === 200) {
           const copy = resp.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
         }
         return resp;
-      }).catch(() => caches.match("./index.html"));
-    })
+      }).catch(() => caches.match(req).then((c) => c || caches.match("./index.html")))
+    );
+    return;
+  }
+  event.respondWith(
+    caches.match(req).then((cached) => cached || fetch(req).then((resp) => {
+      if (resp && resp.status === 200 && resp.type === "basic") {
+        const copy = resp.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+      }
+      return resp;
+    }))
   );
 });
