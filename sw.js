@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mundari-ai-v5';
+const CACHE_NAME = 'mundari-ai-v6';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png'];
 
 self.addEventListener('install', (event) => {

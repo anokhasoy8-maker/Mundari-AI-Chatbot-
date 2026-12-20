@@ -65,6 +65,15 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/",
+    "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.6.1/lib/three-vrm.module.min.js"
+  }
+}
+</script>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors duration-200">
 
@@ -171,6 +180,20 @@
       <!-- Inspector Column -->
       <aside class="lg:col-span-5 xl:col-span-4 flex flex-col gap-4">
 
+        <!-- 3D VRM Avatar Card (Chat Lab) -->
+        <section id="vrmChatCard" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm p-3">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">3D Avatar</h2>
+            <div class="flex items-center gap-1.5">
+              <button id="bVrmPickChat" type="button" class="text-[11px] font-medium px-2 py-0.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Load .vrm</button>
+              <button id="bVrmToggleChat" type="button" class="text-[11px] font-medium px-2 py-0.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Hide</button>
+            </div>
+          </div>
+          <div id="vrmChatSlotWrap" class="w-full h-56 rounded-xl overflow-hidden border border-slate-100 dark:border-slate-800 bg-gradient-to-b from-amber-50/70 via-orange-50/30 to-slate-100 dark:from-slate-800/80 dark:via-slate-900 dark:to-slate-950 relative">
+            <div id="vrmChatSlot" class="w-full h-full"></div>
+          </div>
+        </section>
+
         <!-- Token Visualizer -->
         <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm p-4">
           <div class="flex items-center justify-between gap-2 mb-2">
@@ -224,6 +247,20 @@
           <button data-dir="hi-mun" type="button" class="live-dir-btn px-2 py-2 rounded-xl text-[11px] font-semibold transition">Hindi / HL → Mun</button>
           <button data-dir="en-mun" type="button" class="live-dir-btn px-2 py-2 rounded-xl text-[11px] font-semibold transition">English → Mun</button>
           <button data-dir="mun-hi" type="button" class="live-dir-btn px-2 py-2 rounded-xl text-[11px] font-semibold transition">Mundari → HI/EN</button>
+        </div>
+
+        <!-- 3D VRM Avatar Stage (Live Mode) -->
+        <div id="vrmLiveCard" class="w-full relative rounded-2xl overflow-hidden border border-amber-200/70 dark:border-amber-800/50 bg-gradient-to-b from-amber-50/80 via-orange-50/40 to-slate-100 dark:from-slate-800/90 dark:via-slate-900 dark:to-slate-950 h-64 sm:h-72 flex items-center justify-center">
+          <div id="vrmLiveSlot" class="w-full h-full"></div>
+          <div id="vrmStatusOverlay" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center">
+            <div id="vrmStatusTitle" class="text-xs font-semibold text-slate-700 dark:text-slate-200">Loading avatar.vrm…</div>
+            <div id="vrmStatusSub" class="text-[11px] text-slate-500 dark:text-slate-400 max-w-xs">Copy <code>avatar.vrm</code> next to <code>index.html</code> or pick it from your phone.</div>
+            <button id="bVrmOverlayPick" type="button" class="pointer-events-auto mt-1 px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-sm transition">Load .vrm from phone</button>
+          </div>
+          <div class="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+            <span id="vrmBadge" class="hidden text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/85 dark:bg-slate-900/85 border border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-200">VRM</span>
+            <button id="bVrmResetCam" type="button" title="Reset camera" class="hidden px-2 py-0.5 rounded-full bg-white/85 dark:bg-slate-900/85 border border-slate-200/80 dark:border-slate-700 text-[10px] font-medium text-slate-700 dark:text-slate-200 hover:bg-white transition">Center</button>
+          </div>
         </div>
 
         <!-- Giant Voice Orb -->
@@ -376,6 +413,35 @@
         <div class="pt-1 flex gap-2">
           <button id="bTestVoice" type="button" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition">Test Voice</button>
           <span id="ttsSupportNote" class="text-xs text-slate-500 dark:text-slate-400 self-center"></span>
+        </div>
+      </div>
+
+      <!-- 3D VRM Avatar Card -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm p-5 space-y-3 lg:col-span-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold">3D VRM Avatar (AURA Model)</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Loads <code>./avatar.vrm</code> from this repo automatically, or pick any VRM 0.x / 1.0 file directly from your phone. Includes blinking, breathing, relaxed arms, gentle head sway, and TTS lip-sync.</p>
+          </div>
+          <span id="vrmSettingsStatus" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Idle</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer transition">
+            Load .vrm from phone
+            <input id="inpVrmFile" type="file" accept=".vrm,.glb" class="hidden">
+          </label>
+          <button id="bVrmReloadDefault" type="button" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800 transition">Reload ./avatar.vrm</button>
+          <button id="bVrmTestSmile" type="button" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800 transition">Test Smile</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-4 text-xs text-slate-600 dark:text-slate-300 pt-1">
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input id="chkVrmLipSync" type="checkbox" checked class="accent-amber-600 w-4 h-4 rounded">
+            <span>Animate mouth while speaking</span>
+          </label>
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input id="chkVrmBlink" type="checkbox" checked class="accent-amber-600 w-4 h-4 rounded">
+            <span>Auto blink &amp; idle motion</span>
+          </label>
         </div>
       </div>
 
@@ -1879,6 +1945,7 @@ function setTab(tab) {
         ? "bg-slate-900 text-white dark:bg-amber-600 dark:text-white shadow-sm"
         : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800");
   });
+  if (window.__vrmOnTab) window.__vrmOnTab(tab);
 }
 
 // Mode
@@ -2355,9 +2422,9 @@ function speak(text, preferredLang = "hi-IN") {
     if (chosen) u.voice = chosen;
     u.lang = chosen ? chosen.lang : preferredLang;
     u.rate = state.ttsRate;
-    u.onstart = () => $("bStopSpeak").classList.remove("hidden");
-    u.onend = () => $("bStopSpeak").classList.add("hidden");
-    u.onerror = () => $("bStopSpeak").classList.add("hidden");
+    u.onstart = () => { $("bStopSpeak").classList.remove("hidden"); if (window.__vrmSetSpeaking) window.__vrmSetSpeaking(true); };
+    u.onend = () => { $("bStopSpeak").classList.add("hidden"); if (window.__vrmSetSpeaking) window.__vrmSetSpeaking(false); };
+    u.onerror = () => { $("bStopSpeak").classList.add("hidden"); if (window.__vrmSetSpeaking) window.__vrmSetSpeaking(false); };
     window.speechSynthesis.speak(u);
   } catch (e) {
     toast("Audio playback failed");
@@ -2446,6 +2513,7 @@ async function send(text) {
   $("send").disabled = false;
   renderChat();
   renderPayload();
+  if (window.__vrmPulseHappy && r && r.verified) window.__vrmPulseHappy(2.2);
   if (state.autoSpeak) speakTurnText(r);
 }
 
@@ -2789,7 +2857,7 @@ function init() {
     savePrefs();
     renderChat();
   };
-  $("bStopSpeak").onclick = () => { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); $("bStopSpeak").classList.add("hidden"); };
+  $("bStopSpeak").onclick = () => { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); $("bStopSpeak").classList.add("hidden"); if (window.__vrmSetSpeaking) window.__vrmSetSpeaking(false); };
   $("bReset").onclick = () => {
     state.turns = [];
     renderChat();
@@ -3049,15 +3117,16 @@ function speakLiveThenMaybeLoop(text, lang) {
     if (chosen) u.voice = chosen;
     u.lang = chosen ? chosen.lang : lang;
     u.rate = state.ttsRate;
-    u.onstart = () => { $("liveModeStatus").textContent = "Speaking…"; $("bStopSpeak").classList.remove("hidden"); };
+    u.onstart = () => { $("liveModeStatus").textContent = "Speaking…"; $("bStopSpeak").classList.remove("hidden"); if (window.__vrmSetSpeaking) window.__vrmSetSpeaking(true); };
     u.onend = () => {
       $("bStopSpeak").classList.add("hidden");
+      if (window.__vrmSetSpeaking) window.__vrmSetSpeaking(false);
       $("liveModeStatus").textContent = "Ready";
       if ($("chkLiveLoop").checked && liveActive && !$("tab-live").classList.contains("hidden")) {
         setTimeout(() => startLiveListening(), 450);
       }
     };
-    u.onerror = () => { $("bStopSpeak").classList.add("hidden"); $("liveModeStatus").textContent = "Ready"; };
+    u.onerror = () => { $("bStopSpeak").classList.add("hidden"); if (window.__vrmSetSpeaking) window.__vrmSetSpeaking(false); $("liveModeStatus").textContent = "Ready"; };
     window.speechSynthesis.speak(u);
   } catch (e) {}
 }
@@ -3157,6 +3226,342 @@ if (installBtnEl) {
     installBtnEl.classList.add("hidden");
   });
 }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+
+(() => {
+  const byId = (id) => document.getElementById(id);
+  const liveSlot = byId('vrmLiveSlot');
+  const chatSlot = byId('vrmChatSlot');
+  const chatWrap = byId('vrmChatSlotWrap');
+  const overlay = byId('vrmStatusOverlay');
+  const statusTitle = byId('vrmStatusTitle');
+  const statusSub = byId('vrmStatusSub');
+  const badge = byId('vrmBadge');
+  const settingsStatus = byId('vrmSettingsStatus');
+  const resetCamBtn = byId('bVrmResetCam');
+  const fileInput = byId('inpVrmFile');
+  const lipChk = byId('chkVrmLipSync');
+  const blinkChk = byId('chkVrmBlink');
+
+  let renderer = null;
+  let scene = null;
+  let camera = null;
+  let controls = null;
+  let currentVrm = null;
+  let activeTab = 'chat';
+  let chatVisible = true;
+  let isSpeaking = false;
+  let happyTimer = 0;
+  let blinkCountdown = 3.2;
+  let blinkProgress = -1;
+  let lastTime = performance.now();
+  let rafId = null;
+  let defaultCamPos = new THREE.Vector3(0, 1.38, 1.15);
+  let defaultTarget = new THREE.Vector3(0, 1.32, 0);
+  let lastObjectUrl = null;
+
+  function setStatus(title, sub, pill) {
+    if (statusTitle) statusTitle.textContent = title;
+    if (statusSub) statusSub.innerHTML = sub || '';
+    if (settingsStatus && pill) settingsStatus.textContent = pill;
+  }
+
+  function ensureRenderer() {
+    if (renderer) return;
+    scene = new THREE.Scene();
+
+    const hemi = new THREE.HemisphereLight(0xfffaf0, 0x334155, 1.15);
+    scene.add(hemi);
+    const key = new THREE.DirectionalLight(0xffffff, 1.45);
+    key.position.set(1.2, 2.2, 2.0);
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0xffd2a6, 0.55);
+    rim.position.set(-1.5, 1.6, -1.5);
+    scene.add(rim);
+
+    camera = new THREE.PerspectiveCamera(28, 1, 0.1, 20);
+    camera.position.copy(defaultCamPos);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
+    renderer.domElement.style.display = 'block';
+
+    controls = new OrbitControls(camera, renderer.domElement);
+    controls.enablePan = false;
+    controls.minDistance = 0.6;
+    controls.maxDistance = 3.2;
+    controls.target.copy(defaultTarget);
+    controls.update();
+
+    attachCanvasToActiveSlot();
+    window.addEventListener('resize', resizeCanvas);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        lastTime = performance.now();
+        if (!rafId) loop();
+      }
+    });
+    loop();
+  }
+
+  function getActiveSlot() {
+    if (activeTab === 'live') return liveSlot;
+    if (activeTab === 'chat' && chatVisible) return chatSlot;
+    return null;
+  }
+
+  function attachCanvasToActiveSlot() {
+    if (!renderer) return;
+    const slot = getActiveSlot();
+    if (!slot) return;
+    if (renderer.domElement.parentElement !== slot) {
+      slot.appendChild(renderer.domElement);
+    }
+    resizeCanvas();
+  }
+
+  function resizeCanvas() {
+    if (!renderer || !camera) return;
+    const slot = getActiveSlot();
+    if (!slot) return;
+    const w = slot.clientWidth || 300;
+    const h = slot.clientHeight || 224;
+    if (w < 10 || h < 10) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+
+  function frameAvatar(vrm) {
+    try {
+      const head = vrm.humanoid?.getNormalizedBoneNode('head');
+      const chest = vrm.humanoid?.getNormalizedBoneNode('chest') || vrm.humanoid?.getNormalizedBoneNode('spine');
+      if (head) {
+        const hp = new THREE.Vector3();
+        head.getWorldPosition(hp);
+        const yTarget = chest ? hp.y - 0.06 : hp.y - 0.05;
+        defaultTarget.set(0, yTarget, 0);
+        defaultCamPos.set(0, yTarget + 0.04, 1.05);
+      } else {
+        const box = new THREE.Box3().setFromObject(vrm.scene);
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+        defaultTarget.set(center.x, center.y + size.y * 0.28, center.z);
+        defaultCamPos.set(center.x, center.y + size.y * 0.30, Math.max(1.0, size.y * 0.9));
+      }
+      camera.position.copy(defaultCamPos);
+      controls.target.copy(defaultTarget);
+      controls.update();
+    } catch (_) {}
+  }
+
+  function applyRelaxedPose(vrm) {
+    try {
+      const la = vrm.humanoid?.getNormalizedBoneNode('leftUpperArm');
+      const ra = vrm.humanoid?.getNormalizedBoneNode('rightUpperArm');
+      if (la) la.rotation.z = 1.18;
+      if (ra) ra.rotation.z = -1.18;
+      const lf = vrm.humanoid?.getNormalizedBoneNode('leftLowerArm');
+      const rf = vrm.humanoid?.getNormalizedBoneNode('rightLowerArm');
+      if (lf) lf.rotation.y = -0.15;
+      if (rf) rf.rotation.y = 0.15;
+    } catch (_) {}
+  }
+
+  function disposeCurrentVrm() {
+    if (!currentVrm || !scene) return;
+    scene.remove(currentVrm.scene);
+    if (VRMUtils.deepDispose) {
+      try { VRMUtils.deepDispose(currentVrm.scene); } catch (_) {}
+    }
+    currentVrm = null;
+  }
+
+  function loadVrmFromUrl(url, label = 'avatar.vrm') {
+    ensureRenderer();
+    setStatus('Loading ' + label + '…', 'Please wait a moment…', 'Loading…');
+    if (overlay) overlay.classList.remove('hidden');
+
+    const loader = new GLTFLoader();
+    loader.crossOrigin = 'anonymous';
+    loader.register((parser) => new VRMLoaderPlugin(parser));
+
+    loader.load(
+      url,
+      (gltf) => {
+        const vrm = gltf.userData.vrm;
+        if (!vrm) {
+          setStatus('Invalid VRM file', 'The file did not contain VRM metadata.', 'Invalid file');
+          return;
+        }
+        disposeCurrentVrm();
+        if (VRMUtils.removeUnnecessaryVertices) {
+          try { VRMUtils.removeUnnecessaryVertices(vrm.scene); } catch (_) {}
+        }
+        if (VRMUtils.removeUnnecessaryJoints) {
+          try { VRMUtils.removeUnnecessaryJoints(vrm.scene); } catch (_) {}
+        }
+        vrm.scene.traverse((obj) => { obj.frustumCulled = false; });
+
+        const metaVer = vrm.meta?.metaVersion || (vrm.meta?.specVersion ? '1' : '0');
+        if (String(metaVer) === '0' && VRMUtils.rotateVRM0) {
+          VRMUtils.rotateVRM0(vrm);
+        }
+
+        applyRelaxedPose(vrm);
+        scene.add(vrm.scene);
+        currentVrm = vrm;
+        frameAvatar(vrm);
+
+        if (overlay) overlay.classList.add('hidden');
+        if (badge) {
+          badge.textContent = 'VRM ' + (String(metaVer) === '0' ? '0.x' : '1.0');
+          badge.classList.remove('hidden');
+        }
+        if (resetCamBtn) resetCamBtn.classList.remove('hidden');
+        setStatus('Loaded', label, 'Loaded ✓ (' + badge.textContent + ')');
+      },
+      (progress) => {
+        if (progress && progress.total) {
+          const pct = Math.min(100, Math.round((progress.loaded / progress.total) * 100));
+          setStatus('Loading ' + label + ' (' + pct + '%)…', '', 'Loading ' + pct + '%');
+        }
+      },
+      () => {
+        setStatus(
+          'No avatar.vrm found yet',
+          'Copy your AURA <code>avatar.vrm</code> next to <code>index.html</code> on GitHub, or tap below to load it from your phone.',
+          'Not loaded'
+        );
+        if (overlay) overlay.classList.remove('hidden');
+      }
+    );
+  }
+
+  function safeSetExpr(name, value) {
+    try { currentVrm?.expressionManager?.setValue(name, value); } catch (_) {}
+  }
+
+  function loop() {
+    rafId = requestAnimationFrame(loop);
+    if (document.visibilityState === 'hidden') return;
+    if (!getActiveSlot()) return;
+
+    const now = performance.now();
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+    const t = now / 1000;
+
+    if (currentVrm) {
+      // Idle breathing & subtle head sway
+      if (!blinkChk || blinkChk.checked) {
+        const chest = currentVrm.humanoid?.getNormalizedBoneNode('chest') || currentVrm.humanoid?.getNormalizedBoneNode('spine');
+        if (chest) chest.rotation.x = Math.sin(t * 1.45) * 0.018;
+        const head = currentVrm.humanoid?.getNormalizedBoneNode('head');
+        if (head) {
+          head.rotation.y = Math.sin(t * 0.55) * 0.045;
+          head.rotation.x = Math.sin(t * 0.85) * 0.022;
+        }
+        // Natural blink
+        blinkCountdown -= dt;
+        if (blinkCountdown <= 0 && blinkProgress < 0) {
+          blinkProgress = 0;
+          blinkCountdown = 2.8 + Math.random() * 2.7;
+        }
+        if (blinkProgress >= 0) {
+          blinkProgress += dt * 7.5;
+          const bVal = blinkProgress <= 1 ? blinkProgress : Math.max(0, 2 - blinkProgress);
+          safeSetExpr('blink', bVal);
+          if (blinkProgress >= 2) {
+            blinkProgress = -1;
+            safeSetExpr('blink', 0);
+          }
+        }
+      }
+
+      // Happy expression pulse
+      if (happyTimer > 0) {
+        happyTimer = Math.max(0, happyTimer - dt);
+        safeSetExpr('happy', happyTimer > 0.35 ? 0.65 : (happyTimer / 0.35) * 0.65);
+      } else {
+        safeSetExpr('happy', 0);
+      }
+
+      // TTS lip-sync oscillation
+      if (isSpeaking && (!lipChk || lipChk.checked)) {
+        const aa = Math.max(0, Math.sin(t * 16) * 0.55 + 0.35);
+        const oh = Math.max(0, Math.sin(t * 11.5 + 1.4) * 0.32);
+        const ee = Math.max(0, Math.cos(t * 9.0) * 0.20);
+        safeSetExpr('aa', aa);
+        safeSetExpr('oh', oh);
+        safeSetExpr('ee', ee);
+      } else {
+        safeSetExpr('aa', 0);
+        safeSetExpr('oh', 0);
+        safeSetExpr('ee', 0);
+      }
+
+      currentVrm.update(dt);
+    }
+
+    if (controls) controls.update();
+    if (renderer && scene && camera) renderer.render(scene, camera);
+  }
+
+  function openPicker() {
+    if (fileInput) fileInput.click();
+  }
+
+  // Expose hooks to main script
+  window.__vrmSetSpeaking = (flag) => { isSpeaking = !!flag; };
+  window.__vrmPulseHappy = (sec = 2.0) => { happyTimer = Math.max(happyTimer, sec); };
+  window.__vrmOnTab = (tab) => {
+    activeTab = tab;
+    if (tab === 'live' || tab === 'chat') {
+      ensureRenderer();
+      setTimeout(attachCanvasToActiveSlot, 30);
+    }
+  };
+
+  // Wire UI buttons
+  byId('bVrmOverlayPick')?.addEventListener('click', openPicker);
+  byId('bVrmPickChat')?.addEventListener('click', openPicker);
+  byId('bVrmReloadDefault')?.addEventListener('click', () => loadVrmFromUrl('./avatar.vrm', 'avatar.vrm'));
+  byId('bVrmTestSmile')?.addEventListener('click', () => { happyTimer = 2.2; });
+  byId('bVrmResetCam')?.addEventListener('click', () => {
+    if (camera && controls) {
+      camera.position.copy(defaultCamPos);
+      controls.target.copy(defaultTarget);
+      controls.update();
+    }
+  });
+  byId('bVrmToggleChat')?.addEventListener('click', (e) => {
+    chatVisible = !chatVisible;
+    if (chatWrap) chatWrap.classList.toggle('hidden', !chatVisible);
+    e.currentTarget.textContent = chatVisible ? 'Hide' : 'Show';
+    if (chatVisible) setTimeout(attachCanvasToActiveSlot, 30);
+  });
+  fileInput?.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (lastObjectUrl) URL.revokeObjectURL(lastObjectUrl);
+    lastObjectUrl = URL.createObjectURL(file);
+    loadVrmFromUrl(lastObjectUrl, file.name);
+    e.target.value = '';
+  });
+
+  // Auto-attempt loading ./avatar.vrm from repo root
+  setTimeout(() => loadVrmFromUrl('./avatar.vrm', 'avatar.vrm'), 180);
+})();
 </script>
 </body>
 </html>
