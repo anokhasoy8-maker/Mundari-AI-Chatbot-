@@ -123,7 +123,7 @@
       <div class="flex flex-wrap items-center gap-1.5">
         <button data-tab="chat" type="button" class="tab-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition whitespace-nowrap">Chat Lab</button>
         <button data-tab="live" type="button" class="tab-btn px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition whitespace-nowrap">Live Mode</button>
-        <button data-tab="phrasebook" type="button" class="tab-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition whitespace-nowrap">Phrasebook <span id="phraseCountBadge" class="ml-1 text-[11px] px-1.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700">46</span></button>
+        <button data-tab="phrasebook" type="button" class="tab-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition whitespace-nowrap">Phrasebook <span id="phraseCountBadge" class="ml-1 text-[11px] px-1.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700">60</span></button>
         <button data-tab="settings" type="button" class="tab-btn px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition whitespace-nowrap">Voice &amp; Settings</button>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
@@ -280,7 +280,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h2 class="text-base font-bold">Verified Phrasebook</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Used for both Rule-based keyword matching and Grounded AI replies. Follows the Q→A (input → output) pattern: 30 paired conversations + 16 reference phrases.</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Used for both Rule-based keyword matching and Grounded AI replies. Follows the Q→A (input → output) pattern: 44 paired conversations + 16 reference phrases.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button id="bExportBook" type="button" class="px-3 py-1.5 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Export JSON</button>
@@ -454,7 +454,7 @@
   </div>
 
 <script>
-// User-provided Hasada Mundari conversational dataset (8 categories, 53 entries).
+// Hasada Mundari conversational dataset (60 entries: 44 Q->A pairs + 16 reference phrases).
 const DEFAULT_RULES = [
   {
     "id": "b1qa_1",
@@ -697,232 +697,705 @@ const DEFAULT_RULES = [
     "note": "General Actions and Skills"
   },
   {
-    "id": "qa1",
+    "id": "kin_01",
     "category": "Kinship & Personal Pronouns",
-    "q": "अइञ् (Ainj) ओकोए तनिञ् ?",
+    "q": "अइञ् ओकोए तनिञ्?",
     "qh": "मैं कौन हूँ?",
     "qe": "Who am I?",
     "k": [
-      "अइञ् (Ainj) ओकोए तनिञ्",
-      "अइञ् ओकोए तनिञ्",
-      "मैं कौन हूँ",
-      "Who am I",
+      "अइञ् ओकोए तनिञ्?",
+      "Ainj okoe taninj?",
+      "मैं कौन हूँ?",
+      "Who am I?",
+      "अइञ्",
       "ainj",
-      "who"
+      "ओकोए",
+      "okoe",
+      "तनिञ्",
+      "taninj",
+      "मैं कौन",
+      "main kaun",
+      "who am i"
     ],
-    "m": "आम (Am) अञअ: गाती (Gati) तनम।",
+    "m": "आम अञअः गाती तनम।",
     "h": "तुम मेरे दोस्त हो।",
     "e": "You are my friend.",
-    "note": "1st/2nd Person Pronouns, Friend."
+    "note": "1st/2nd person pronouns; 'gati' = friend."
   },
   {
-    "id": "qa2",
+    "id": "kin_02",
     "category": "Kinship & Personal Pronouns",
-    "q": "अले (Ale) ओकोए तनिले ?",
+    "q": "अले ओकोए तनिले?",
     "qh": "हम कौन हैं?",
     "qe": "Who are we?",
     "k": [
-      "अले (Ale) ओकोए तनिले",
-      "अले ओकोए तनिले",
-      "हम कौन हैं",
-      "Who are we",
+      "अले ओकोए तनिले?",
+      "Ale okoe tanile?",
+      "हम कौन हैं?",
+      "Who are we?",
+      "अले",
       "ale",
-      "who"
+      "ओकोए",
+      "okoe",
+      "तनिले",
+      "tanile",
+      "हम कौन",
+      "hum kaun",
+      "who are we"
     ],
-    "m": "अपे (Ape) अलेया: हगा (Haga) को तनापे।",
+    "m": "अपे अलेयाः हगा को तनापे।",
     "h": "तुम सब हमारे भाई हो।",
     "e": "You all are our brothers.",
-    "note": "Plural Pronouns, Brother."
+    "note": "Plural pronouns (exclusive 'ale', plural 'ape'); 'haga' = brother."
   },
   {
-    "id": "qa3",
+    "id": "kin_03",
     "category": "Kinship & Personal Pronouns",
-    "q": "अए: (Aeh) ओकोए तनि: ?",
+    "q": "अएः ओकोए तनिः?",
     "qh": "वह कौन है?",
     "qe": "Who is he/she?",
     "k": [
-      "अए: (Aeh) ओकोए तनि:",
-      "अए: ओकोए तनि:",
-      "वह कौन है",
-      "Who is he/she",
+      "अएः ओकोए तनिः?",
+      "Aeh okoe tanih?",
+      "वह कौन है?",
+      "Who is he/she?",
+      "अएः",
       "aeh",
-      "who",
-      "she"
+      "ओकोए",
+      "okoe",
+      "तनिः",
+      "tanih",
+      "वह कौन",
+      "woh kaun",
+      "who is he",
+      "who is she"
     ],
-    "m": "अए: अञअ: आपु (Apu) तनि:।",
+    "m": "अएः अञअः आपु तनिः।",
     "h": "वह मेरे पिता हैं।",
     "e": "He is my father.",
-    "note": "3rd Person, Father."
+    "note": "3rd person singular pronoun; 'apu' = father."
   },
   {
-    "id": "qa4",
+    "id": "kin_04",
     "category": "Kinship & Personal Pronouns",
-    "q": "आको (Ako) ओकोए तनाको ?",
+    "q": "आको ओकोए तनाको?",
     "qh": "वे कौन हैं?",
     "qe": "Who are they?",
     "k": [
-      "आको (Ako) ओकोए तनाको",
-      "आको ओकोए तनाको",
-      "वे कौन हैं",
-      "Who are they",
+      "आको ओकोए तनाको?",
+      "Ako okoe tanako?",
+      "वे कौन हैं?",
+      "Who are they?",
+      "आको",
       "ako",
-      "who"
+      "ओकोए",
+      "okoe",
+      "तनाको",
+      "tanako",
+      "वे कौन",
+      "we kaun",
+      "who are they"
     ],
-    "m": "आको अञअ: एंगा (Enga) और आपु तनाको।",
+    "m": "आको अञअः एंगा और आपु तनाको।",
     "h": "वे मेरे माता और पिता हैं।",
     "e": "They are my mother and father.",
-    "note": "Plural 3rd Person, Parents."
+    "note": "3rd person plural pronoun; 'enga' = mother, 'apu' = father."
   },
   {
-    "id": "qa5",
+    "id": "gen_01",
     "category": "Gender & Identity Interrogatives",
-    "q": "नि (Ni) ओकोए कोड़ा (Koda) तनि: ?",
-    "qh": "यह कौन लड़का है?",
+    "q": "नि ओकोए कोड़ा तनिः?",
+    "qh": "यह कौन लड़का है?",
     "qe": "Who is this boy?",
     "k": [
-      "नि (Ni) ओकोए कोड़ा (Koda) तनि:",
-      "नि ओकोए कोड़ा तनि:",
-      "यह कौन लड़का है",
-      "Who is this boy",
+      "नि ओकोए कोड़ा तनिः?",
+      "Ni okoe koda tanih?",
+      "यह कौन लड़का है?",
+      "Who is this boy?",
+      "नि",
       "ni",
+      "कोड़ा",
       "koda",
-      "who",
-      "boy"
+      "ओकोए",
+      "okoe",
+      "यह कौन लड़का",
+      "yeh kaun ladka",
+      "who is this boy"
     ],
-    "m": "नि अञअ: बबु (Babu) तनि:।",
+    "m": "नि अञअः बबु तनिः।",
     "h": "यह मेरा बेटा है।",
     "e": "This is my son.",
-    "note": "Near Person 'Ni', Boy, Son."
+    "note": "Near demonstrative 'ni'; 'koda' = boy, 'babu' = son."
   },
   {
-    "id": "qa6",
+    "id": "gen_02",
     "category": "Gender & Identity Interrogatives",
-    "q": "हन (Han) ओकोए कुड़ि (Kudi) तनि: ?",
-    "qh": "वह कौन लड़की है?",
+    "q": "हन ओकोए कुड़ी तनिः?",
+    "qh": "वह कौन लड़की है?",
     "qe": "Who is that girl?",
     "k": [
-      "हन (Han) ओकोए कुड़ि (Kudi) तनि:",
-      "हन ओकोए कुड़ि तनि:",
-      "वह कौन लड़की है",
-      "Who is that girl",
+      "हन ओकोए कुड़ी तनिः?",
+      "Han okoe kudi tanih?",
+      "वह कौन लड़की है?",
+      "Who is that girl?",
+      "हन",
       "han",
+      "कुड़ी",
       "kudi",
-      "who",
-      "girl"
+      "ओकोए",
+      "okoe",
+      "वह कौन लड़की",
+      "woh kaun ladki",
+      "who is that girl"
     ],
-    "m": "हन अञअ: मइ (Mai) तनि:।",
+    "m": "हन अञअः मइ तनिः।",
     "h": "वह मेरी बेटी है।",
     "e": "That is my daughter.",
-    "note": "Far Person 'Han', Girl, Daughter."
+    "note": "Far demonstrative 'han'; 'kudi' = girl, 'mai' = daughter."
   },
   {
-    "id": "qa7",
+    "id": "gen_03",
     "category": "Gender & Identity Interrogatives",
-    "q": "नि (Ni) ओकोए हाड़म (Haram) तनि: ?",
-    "qh": "यह कौन बूढ़ा आदमी है?",
+    "q": "नि ओकोए हाड़म तनिः?",
+    "qh": "यह कौन बूढ़ा आदमी है?",
     "qe": "Who is this old man?",
     "k": [
-      "नि (Ni) ओकोए हाड़म (Haram) तनि:",
-      "नि ओकोए हाड़म तनि:",
-      "यह कौन बूढ़ा आदमी है",
-      "Who is this old man",
+      "नि ओकोए हाड़म तनिः?",
+      "Ni okoe haram tanih?",
+      "यह कौन बूढ़ा आदमी है?",
+      "Who is this old man?",
+      "नि",
       "ni",
+      "हाड़म",
       "haram",
-      "who",
-      "old",
-      "man"
+      "आजा",
+      "aaja",
+      "बूढ़ा आदमी",
+      "budha aadmi",
+      "old man",
+      "grandfather"
     ],
-    "m": "नि अञअ: आजा (Aaja) तनि:।",
+    "m": "नि अञअः आजा तनिः।",
     "h": "यह मेरे दादाजी हैं।",
     "e": "This is my grandfather.",
-    "note": "Old Man, Grandfather."
+    "note": "'haram' = old man; 'aaja' = grandfather."
   },
   {
-    "id": "qa8",
+    "id": "gen_04",
     "category": "Gender & Identity Interrogatives",
-    "q": "हन (Han) ओकोए बुडि (Budi) तनि: ?",
-    "qh": "वह कौन बुढ़िया है?",
+    "q": "हन ओकोए बुडि तनिः?",
+    "qh": "वह कौन बुढ़िया है?",
     "qe": "Who is that old woman?",
     "k": [
-      "हन (Han) ओकोए बुडि (Budi) तनि:",
-      "हन ओकोए बुडि तनि:",
-      "वह कौन बुढ़िया है",
-      "Who is that old woman",
+      "हन ओकोए बुडि तनिः?",
+      "Han okoe budi tanih?",
+      "वह कौन बुढ़िया है?",
+      "Who is that old woman?",
+      "हन",
       "han",
+      "बुडि",
       "budi",
-      "who",
-      "old",
-      "woman"
+      "आजी",
+      "aaji",
+      "बुढ़िया",
+      "budhiya",
+      "old woman",
+      "grandmother"
     ],
-    "m": "हन अञअ: आजी (Aaji) तनि:।",
+    "m": "हन अञअः आजी तनिः।",
     "h": "वह मेरी दादीजी हैं।",
     "e": "That is my grandmother.",
-    "note": "Old Woman, Grandmother."
+    "note": "'budi' = old woman; 'aaji' = grandmother."
   },
   {
-    "id": "qa9",
+    "id": "cnt_01",
     "category": "Basic Counting (1-20) & Animals",
-    "q": "ओता: रे मियद (Miyad) उरि: (Urih) मेना:इ: ?",
+    "q": "ओताः रे मियद उरिः मेनाःइः?",
     "qh": "क्या यहाँ एक गाय है?",
     "qe": "Is there one cow here?",
     "k": [
-      "ओता: रे मियद (Miyad) उरि: (Urih) मेना:इ:",
-      "ओता: रे मियद उरि: मेना:इ:",
-      "क्या यहाँ एक गाय है",
-      "Is there one cow here",
+      "ओताः रे मियद उरिः मेनाःइः?",
+      "Otah re miyad urih menah-ih?",
+      "क्या यहाँ एक गाय है?",
+      "Is there one cow here?",
+      "ओताः",
+      "otah",
+      "मियद",
       "miyad",
+      "बरिया",
+      "baria",
+      "उरिः",
       "urih",
-      "one",
-      "cow"
+      "एक गाय",
+      "do gay",
+      "one cow",
+      "two cows"
     ],
-    "m": "का, ओता: रे बरिया (Baria) उरि: मेना:किञ।",
+    "m": "का, ओताः रे बरिया उरिः मेनाःकिञ।",
     "h": "नहीं, यहाँ दो गाएँ हैं।",
     "e": "No, there are two cows here.",
-    "note": "1: Miyad, 2: Baria, Cow."
+    "note": "1 = miyad, 2 = baria, 'urih' = cow; dual marker '-kinj'."
   },
   {
-    "id": "qa10",
+    "id": "cnt_02",
     "category": "Basic Counting (1-20) & Animals",
-    "q": "बिर (Bir) रे अपिया (Apia) कुल (Kula) मेना:कोआ ?",
+    "q": "बिर रे अपिया कुल मेनाःकोआ?",
     "qh": "क्या जंगल में तीन शेर हैं?",
     "qe": "Are there three lions in the forest?",
     "k": [
-      "बिर (Bir) रे अपिया (Apia) कुल (Kula) मेना:कोआ",
-      "बिर रे अपिया कुल मेना:कोआ",
-      "क्या जंगल में तीन शेर हैं",
-      "Are there three lions in the forest",
+      "बिर रे अपिया कुल मेनाःकोआ?",
+      "Bir re apia kula menah-koa?",
+      "क्या जंगल में तीन शेर हैं?",
+      "Are there three lions in the forest?",
+      "बिर",
       "bir",
+      "अपिया",
       "apia",
+      "उपुनाः",
+      "upunah",
+      "कुल",
       "kula",
-      "three",
-      "lions",
+      "तीन शेर",
+      "char sher",
+      "three lions",
+      "four lions",
       "forest"
     ],
-    "m": "का, बिर रे उपुनअ: (Upunah) कुल मेना:कोआ।",
+    "m": "का, बिर रे उपुनअः कुल मेनाःकोआ।",
     "h": "नहीं, जंगल में चार शेर हैं।",
     "e": "No, there are four lions in the forest.",
-    "note": "3: Apia, 4: Upun, Forest."
+    "note": "3 = apia, 4 = upun/upunah, 'bir' = forest."
   },
   {
-    "id": "qa11",
+    "id": "cnt_03",
     "category": "Basic Counting (1-20) & Animals",
-    "q": "ओड़ा: रे गेलेया (Geleya) मुई: को मेना:कोआ ?",
+    "q": "ओड़ाः रे गेलेया मुईः को मेनाःकोआ?",
     "qh": "क्या घर में दस चींटियाँ हैं?",
     "qe": "Are there ten ants in the house?",
     "k": [
-      "ओड़ा: रे गेलेया (Geleya) मुई: को मेना:कोआ",
-      "ओड़ा: रे गेलेया मुई: को मेना:कोआ",
-      "क्या घर में दस चींटियाँ हैं",
-      "Are there ten ants in the house",
+      "ओड़ाः रे गेलेया मुईः को मेनाःकोआ?",
+      "Odah re geleya muih ko menah-koa?",
+      "क्या घर में दस चींटियाँ हैं?",
+      "Are there ten ants in the house?",
+      "ओड़ाः",
+      "odah",
+      "गेलेया",
       "geleya",
-      "ten",
-      "ants",
+      "हइसी",
+      "hisi",
+      "मुईः",
+      "muih",
+      "दस चींटियाँ",
+      "bees chintiyan",
+      "ten ants",
+      "twenty ants",
       "house"
     ],
-    "m": "का, ओड़ा: रे हइसी (Hisi) मुई: को मेना:कोआ।",
+    "m": "का, ओड़ाः रे हइसी मुईः को मेनाःकोआ।",
     "h": "नहीं, घर में बीस चींटियाँ हैं।",
     "e": "No, there are twenty ants in the house.",
-    "note": "10: Geleya, 20: Hisi."
+    "note": "10 = geleya, 20 = hisi, 'odah' = house, 'muih' = ant."
+  },
+  {
+    "id": "mat_01",
+    "category": "Material Nouns & Daily Quantities",
+    "q": "ने चउलि चह्रिः तना?",
+    "qh": "यह चावल क्या है?",
+    "qe": "What is this rice?",
+    "k": [
+      "ने चउलि चह्रिः तना?",
+      "Ne chauli chahrih tana?",
+      "यह चावल क्या है?",
+      "What is this rice?",
+      "चउलि",
+      "chauli",
+      "विति मेता",
+      "biti meta",
+      "rice",
+      "चावल",
+      "material noun"
+    ],
+    "m": "ने चउलि विति मेता तना।",
+    "h": "यह चावल द्रव्यवाचक संज्ञा (Material Noun) है।",
+    "e": "This rice is a material noun.",
+    "note": "Material noun example; 'chauli' = rice."
+  },
+  {
+    "id": "mat_02",
+    "category": "Material Nouns & Daily Quantities",
+    "q": "आमअः ओड़ाः रे चीनी मेनाः?",
+    "qh": "क्या तुम्हारे घर में चीनी है?",
+    "qe": "Is there sugar in your house?",
+    "k": [
+      "आमअः ओड़ाः रे चीनी मेनाः?",
+      "Amah odah re chini menah?",
+      "क्या तुम्हारे घर में चीनी है?",
+      "Is there sugar in your house?",
+      "चीनी",
+      "chini",
+      "मिद हइसी गेलेया",
+      "mid hisi geleya",
+      "ओड़ाः",
+      "odah",
+      "sugar",
+      "तीस",
+      "thirty"
+    ],
+    "m": "हे, अले ओड़ाः रे मिद हइसी गेलेया चीनी मेनाः।",
+    "h": "हाँ, हमारे घर में तीस (किलो) चीनी है।",
+    "e": "Yes, there is thirty (kilos) of sugar in our house.",
+    "note": "30 = mid hisi geleya (1×20 + 10); 'chini' = sugar."
+  },
+  {
+    "id": "abs_01",
+    "category": "Abstract Nouns & Qualities",
+    "q": "आमाः कामि रे कमिया मेनाः?",
+    "qh": "क्या तुम्हारे काम में परिश्रम है?",
+    "qe": "Is there diligence in your work?",
+    "k": [
+      "आमाः कामि रे कमिया मेनाः?",
+      "Amah kami re kamiya menah?",
+      "क्या तुम्हारे काम में परिश्रम है?",
+      "Is there diligence in your work?",
+      "कामि",
+      "kami",
+      "कमिया",
+      "kamiya",
+      "बोरोन मेता",
+      "boron meta",
+      "परिश्रम",
+      "diligence",
+      "abstract noun"
+    ],
+    "m": "हे, अञअः कामि रे कमिया और बोरोन मेता मेनाः।",
+    "h": "हाँ, मेरे काम में परिश्रम और भाववाचक गुण है।",
+    "e": "Yes, there is diligence and abstract quality in my work.",
+    "note": "Abstract noun example; 'kami' = work, 'boron meta' = abstract noun/quality."
+  },
+  {
+    "id": "abs_02",
+    "category": "Abstract Nouns & Qualities",
+    "q": "ओताः रे तुतुकुन मेनाः चि?",
+    "qh": "क्या यहाँ ठंडक है?",
+    "qe": "Is there coldness here?",
+    "k": [
+      "ओताः रे तुतुकुन मेनाः चि?",
+      "Otah re tutukun menah chi?",
+      "क्या यहाँ ठंडक है?",
+      "Is there coldness here?",
+      "तुतुकुन",
+      "tutukun",
+      "लोलो",
+      "lolo",
+      "ओताः",
+      "otah",
+      "ठंडक",
+      "गर्मी",
+      "coldness",
+      "heat",
+      "hot"
+    ],
+    "m": "का, ओताः रे ना दो लोलो मेनाः।",
+    "h": "नहीं, यहाँ अभी गर्मी है।",
+    "e": "No, there is heat here right now.",
+    "note": "'tutukun' = coldness, 'lolo' = heat/hot, 'na do' = right now."
+  },
+  {
+    "id": "cnt_04",
+    "category": "Intermediate Counting (21-50) & Commerce",
+    "q": "पीटि रे मिद हइसी मियद मेरोम को मेनाःकोआ?",
+    "qh": "क्या बाज़ार में इक्कीस बकरियाँ हैं?",
+    "qe": "Are there twenty-one goats in the market?",
+    "k": [
+      "पीटि रे मिद हइसी मियद मेरोम को मेनाःकोआ?",
+      "Piti re mid hisi miyad merom ko menah-koa?",
+      "क्या बाज़ार में इक्कीस बकरियाँ हैं?",
+      "Are there twenty-one goats in the market?",
+      "पीटि",
+      "piti",
+      "मिद हइसी मियद",
+      "mid hisi miyad",
+      "मिद हइसी अपिया",
+      "mid hisi apia",
+      "मेरोम",
+      "merom",
+      "बाज़ार",
+      "market",
+      "बकरी",
+      "goat",
+      "twenty-one",
+      "twenty-three"
+    ],
+    "m": "का, पीटि रे मिद हइसी अपिया मेरोम को मेनाःकोआ।",
+    "h": "नहीं, बाज़ार में तेईस बकरियाँ हैं।",
+    "e": "No, there are twenty-three goats in the market.",
+    "note": "21 = mid hisi miyad, 23 = mid hisi apia; 'piti' = market, 'merom' = goat."
+  },
+  {
+    "id": "cnt_05",
+    "category": "Intermediate Counting (21-50) & Commerce",
+    "q": "बर हइसी दीरी हंबल गेआ चि?",
+    "qh": "क्या चालीस पत्थर भारी हैं?",
+    "qe": "Are forty stones heavy?",
+    "k": [
+      "बर हइसी दीरी हंबल गेआ चि?",
+      "Bar hisi deeri hambal gea chi?",
+      "क्या चालीस पत्थर भारी हैं?",
+      "Are forty stones heavy?",
+      "बर हइसी",
+      "bar hisi",
+      "दीरी",
+      "deeri",
+      "हंबल",
+      "hambal",
+      "रमल",
+      "ramal",
+      "बानोः",
+      "banoh",
+      "चालीस",
+      "forty",
+      "पत्थर",
+      "stone",
+      "heavy",
+      "light"
+    ],
+    "m": "हे, बर हइसी दीरी हंबल गेआ और रमल बानोः।",
+    "h": "हाँ, चालीस पत्थर भारी हैं और हल्के नहीं हैं।",
+    "e": "Yes, forty stones are heavy and not light.",
+    "note": "40 = bar hisi (2×20); 'deeri' = stone, 'hambal' = heavy, 'ramal' = light, 'banoh' = not."
+  },
+  {
+    "id": "cnt_06",
+    "category": "Intermediate Counting (21-50) & Commerce",
+    "q": "बर हइसी गेलेया होडो को सेनोः तना को?",
+    "qh": "क्या पचास लोग जा रहे हैं?",
+    "qe": "Are fifty people going?",
+    "k": [
+      "बर हइसी गेलेया होडो को सेनोः तना को?",
+      "Bar hisi geleya hodo ko senoh tana ko?",
+      "क्या पचास लोग जा रहे हैं?",
+      "Are fifty people going?",
+      "बर हइसी गेलेया",
+      "bar hisi geleya",
+      "होडो",
+      "hodo",
+      "सेनोः",
+      "senoh",
+      "पचास",
+      "fifty",
+      "लोग",
+      "people",
+      "going"
+    ],
+    "m": "हे, बर हइसी गेलेया होडो को सेनोः तना।",
+    "h": "हाँ, पचास लोग जा रहे हैं।",
+    "e": "Yes, fifty people are going.",
+    "note": "50 = bar hisi geleya (2×20 + 10); 'hodo' = person/people, 'senoh' = go."
+  },
+  {
+    "id": "col_01",
+    "category": "Collective Nouns & Assemblies",
+    "q": "सभा रे थोक मेता मेनाः?",
+    "qh": "क्या सभा में समूहवाचक संज्ञा है?",
+    "qe": "Is there a collective noun in the assembly?",
+    "k": [
+      "सभा रे थोक मेता मेनाः?",
+      "Sabha re thok meta menah?",
+      "क्या सभा में समूहवाचक संज्ञा है?",
+      "Is there a collective noun in the assembly?",
+      "सभा",
+      "sabha",
+      "थोक मेता",
+      "thok meta",
+      "समूहवाचक संज्ञा",
+      "collective noun",
+      "assembly"
+    ],
+    "m": "हे, सभा मियद थोक मेता तना।",
+    "h": "हाँ, सभा एक समूहवाचक संज्ञा है।",
+    "e": "Yes, assembly is a collective noun.",
+    "note": "Collective noun example; 'sabha' = assembly."
+  },
+  {
+    "id": "col_02",
+    "category": "Collective Nouns & Assemblies",
+    "q": "पीटि रे चिमिन् होडो को मेनाःकोआ?",
+    "qh": "बाज़ार में कितने लोग हैं?",
+    "qe": "How many people are in the market?",
+    "k": [
+      "पीटि रे चिमिन् होडो को मेनाःकोआ?",
+      "Piti re chimin hodo ko menah-koa?",
+      "बाज़ार में कितने लोग हैं?",
+      "How many people are in the market?",
+      "पीटि",
+      "piti",
+      "चिमिन्",
+      "chimin",
+      "अपि हइसी",
+      "api hisi",
+      "होडो",
+      "hodo",
+      "बाज़ार",
+      "market",
+      "कितने लोग",
+      "how many people",
+      "साठ",
+      "sixty"
+    ],
+    "m": "पीटि रे अपि हइसी होडो को मेनाःकोआ।",
+    "h": "बाज़ार में साठ लोग हैं।",
+    "e": "There are sixty people in the market.",
+    "note": "60 = api hisi (3×20); 'piti' = market, 'chimin' = how many, 'hodo' = people."
+  },
+  {
+    "id": "cnt_07",
+    "category": "Advanced Counting (51-80) & Livestock",
+    "q": "आमाः गुड़ा रे बर हइसी गेलेया मियद सिम को मेनाःकोआ?",
+    "qh": "क्या तुम्हारे बाड़े में इक्यावन मुर्गियाँ हैं?",
+    "qe": "Are there fifty-one chickens in your shed?",
+    "k": [
+      "आमाः गुड़ा रे बर हइसी गेलेया मियद सिम को मेनाःकोआ?",
+      "Amah guda re bar hisi geleya miyad sim ko menah-koa?",
+      "क्या तुम्हारे बाड़े में इक्यावन मुर्गियाँ हैं?",
+      "Are there fifty-one chickens in your shed?",
+      "गुड़ा",
+      "guda",
+      "बर हइसी गेलेया मियद",
+      "bar hisi geleya miyad",
+      "बर हइसी गेलेया अपिया",
+      "bar hisi geleya apia",
+      "सिम",
+      "sim",
+      "इक्यावन",
+      "तिरपन",
+      "fifty-one",
+      "fifty-three",
+      "मुर्गियाँ",
+      "chickens"
+    ],
+    "m": "का, अले ओड़ाः रे बर हइसी गेलेया अपिया सिम को मेनाःकोआ।",
+    "h": "नहीं, हमारे घर में तिरपन मुर्गियाँ हैं।",
+    "e": "No, there are fifty-three chickens in our house.",
+    "note": "51 = bar hisi geleya miyad (2×20+10+1), 53 = bar hisi geleya apia (2×20+10+3); 'sim' = chicken."
+  },
+  {
+    "id": "cnt_08",
+    "category": "Advanced Counting (51-80) & Livestock",
+    "q": "बिर रे अपि हइसी एया सिलिब को मेनाःकोआ?",
+    "qh": "क्या जंगल में सरसठ हिरण हैं?",
+    "qe": "Are there sixty-seven deer in the forest?",
+    "k": [
+      "बिर रे अपि हइसी एया सिलिब को मेनाःकोआ?",
+      "Bir re api hisi eya silib ko menah-koa?",
+      "क्या जंगल में सरसठ हिरण हैं?",
+      "Are there sixty-seven deer in the forest?",
+      "बिर",
+      "bir",
+      "अपि हइसी एया",
+      "api hisi eya",
+      "अपि हइसी गेलेया",
+      "api hisi geleya",
+      "सिलिब",
+      "silib",
+      "सड़सठ",
+      "सरसठ",
+      "सत्तर",
+      "sixty-seven",
+      "seventy",
+      "हिरण",
+      "deer"
+    ],
+    "m": "का, बिर रे अपि हइसी गेलेया सिलिब को मेनाःकोआ।",
+    "h": "नहीं, जंगल में सत्तर हिरण हैं।",
+    "e": "No, there are seventy deer in the forest.",
+    "note": "67 = api hisi eya (3×20+7), 70 = api hisi geleya (3×20+10); 'silib' = deer, 'bir' = forest."
+  },
+  {
+    "id": "cnt_09",
+    "category": "Advanced Counting (51-80) & Livestock",
+    "q": "उपुन हइसी उरिः को मेनाःकोआ?",
+    "qh": "क्या अस्सी गाएँ हैं?",
+    "qe": "Are there eighty cows?",
+    "k": [
+      "उपुन हइसी उरिः को मेनाःकोआ?",
+      "Upun hisi urih ko menah-koa?",
+      "क्या अस्सी गाएँ हैं?",
+      "Are there eighty cows?",
+      "उपुन हइसी",
+      "upun hisi",
+      "उरिः",
+      "urih",
+      "अस्सी",
+      "eighty",
+      "गाएँ",
+      "cows"
+    ],
+    "m": "हे, उपुन हइसी उरिः को मेनाःकोआ।",
+    "h": "हाँ, अस्सी गाएँ हैं।",
+    "e": "Yes, there are eighty cows.",
+    "note": "80 = upun hisi (4×20); 'urih' = cow."
+  },
+  {
+    "id": "pro_01",
+    "category": "Definite & Indefinite Pronoun Logic",
+    "q": "आम नमिन चउलि जोंम तनाम चि?",
+    "qh": "क्या तुम इतना चावल खा रहे हो?",
+    "qe": "Are you eating this much rice?",
+    "k": [
+      "आम नमिन चउलि जोंम तनाम चि?",
+      "Am namin chauli jom tanam chi?",
+      "क्या तुम इतना चावल खा रहे हो?",
+      "Are you eating this much rice?",
+      "नमिन",
+      "namin",
+      "इमिन",
+      "imin",
+      "चउलि",
+      "chauli",
+      "जोंम",
+      "jom",
+      "इतना",
+      "उतना",
+      "this much",
+      "that much",
+      "rice",
+      "eating"
+    ],
+    "m": "का, इञ इमिन चउलि जोंम तनाञ।",
+    "h": "नहीं, मैं उतना चावल खा रहा हूँ।",
+    "e": "No, I am eating that much rice.",
+    "note": "Definite quantity pronouns: 'namin' = this much, 'imin' = that much; 'jom' = eat."
+  },
+  {
+    "id": "pro_02",
+    "category": "Definite & Indefinite Pronoun Logic",
+    "q": "ओड़ाः रे जाँए मेनाःइः चि?",
+    "qh": "क्या घर में कोई है?",
+    "qe": "Is someone in the house?",
+    "k": [
+      "ओड़ाः रे जाँए मेनाःइः चि?",
+      "Odah re jaae menah-ih chi?",
+      "क्या घर में कोई है?",
+      "Is someone in the house?",
+      "ओड़ाः",
+      "odah",
+      "जाँए",
+      "jaae",
+      "जेतान",
+      "jetan",
+      "बानोः",
+      "banoh",
+      "कोई",
+      "कुछ नहीं",
+      "someone",
+      "no one",
+      "nothing",
+      "house"
+    ],
+    "m": "का, ओड़ाः रे जेतान बानोः।",
+    "h": "नहीं, घर में कोई/कुछ नहीं है।",
+    "e": "No, there is no one/nothing in the house.",
+    "note": "Indefinite pronouns: 'jaae' = someone (animate), 'jetan' = any/nothing."
   },
   {
     "id": "v2_1",
@@ -1258,7 +1731,8 @@ const STARTERS = [
   "Translate “quantum computer” to Mundari"
 ];
 
-const STORAGE_KEY = "mundari_chatbot_lab_v10";
+const STORAGE_KEY = "mundari_chatbot_lab_v11";
+const PREV_STORAGE_KEY = "mundari_chatbot_lab_v10";
 const $ = id => document.getElementById(id);
 
 let state = {
@@ -1285,12 +1759,13 @@ let modalCallback = null;
 function loadSaved() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
+    const prevRaw = !raw ? localStorage.getItem(PREV_STORAGE_KEY) : null;
+    if (!raw && !prevRaw) {
       if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) state.dark = true;
       return;
     }
-    const d = JSON.parse(raw);
-    if (Array.isArray(d.rules) && d.rules.length) state.rules = d.rules;
+    const d = JSON.parse(raw || prevRaw);
+    if (raw && Array.isArray(d.rules) && d.rules.length) state.rules = d.rules;
     if (typeof d.dark === "boolean") state.dark = d.dark;
     if (typeof d.showTr === "boolean") state.showTr = d.showTr;
     if (typeof d.autoSpeak === "boolean") state.autoSpeak = d.autoSpeak;
@@ -2430,7 +2905,7 @@ function init() {
     reader.readAsText(file);
   });
   $("bRestoreBook").onclick = () => {
-    openConfirm("Restore default phrasebook?", "This restores all 46 entries (30 Q→A pairs).", () => {
+    openConfirm("Restore default phrasebook?", "This restores all 60 entries (44 Q→A pairs).", () => {
       state.rules = JSON.parse(JSON.stringify(DEFAULT_RULES));
       savePrefs();
       renderPhrasebook();
