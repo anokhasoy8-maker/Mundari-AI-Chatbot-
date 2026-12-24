@@ -1,0 +1,518 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mundari TTS Pronunciation Lab</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    input[type="range"] { accent-color: #f59e0b; }
+  </style>
+</head>
+<body class="bg-neutral-950 text-neutral-100 min-h-screen antialiased">
+  <div class="max-w-2xl mx-auto px-4 py-6 space-y-5">
+    <!-- Header -->
+    <header class="border-b border-neutral-800 pb-4 flex items-start justify-between gap-3">
+      <div>
+        <p class="text-xs font-medium uppercase tracking-wider text-amber-400">Pronunciation A/B Test</p>
+        <h1 class="text-xl font-semibold text-neutral-50 mt-0.5">Mundari TTS Lab</h1>
+        <p class="text-sm text-neutral-400 mt-1">Compare raw Devanagari output vs. the native-tuned speech preprocessor on your device voices.</p>
+      </div>
+      <button id="stopBtn" type="button" class="shrink-0 rounded-full border border-neutral-700 bg-neutral-900 px-3.5 py-1.5 text-xs font-medium text-neutral-200 hover:border-amber-500 hover:text-amber-300 transition">
+        Stop Audio
+      </button>
+    </header>
+
+    <!-- Status / Toast -->
+    <div id="statusBar" class="rounded-lg border border-neutral-800 bg-neutral-900/70 px-3.5 py-2.5 text-xs text-neutral-300 flex items-center justify-between gap-2">
+      <span id="statusText">Detecting installed browser voices...</span>
+      <span id="voiceBadge" class="shrink-0 rounded-full bg-neutral-800 px-2.5 py-0.5 text-[11px] font-medium text-neutral-300">Checking</span>
+    </div>
+
+    <!-- Voice & Controls Panel -->
+    <section class="rounded-xl border border-neutral-800 bg-neutral-900/50 p-4 space-y-4">
+      <div class="space-y-1.5">
+        <label for="voiceSelect" class="block text-xs font-medium text-neutral-300">TTS Voice (Devanagari requires <code class="text-amber-300">hi-IN</code>)</label>
+        <select id="voiceSelect" class="w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 focus:border-amber-500 focus:outline-none"></select>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <div class="flex items-center justify-between text-xs mb-1">
+            <label for="rateRange" class="text-neutral-300 font-medium">Speech Rate</label>
+            <span id="rateVal" class="font-mono text-amber-400">0.85x</span>
+          </div>
+          <input id="rateRange" type="range" min="0.60" max="1.20" step="0.05" value="0.85" class="w-full" />
+        </div>
+        <div>
+          <div class="flex items-center justify-between text-xs mb-1">
+            <label for="pitchRange" class="text-neutral-300 font-medium">Pitch</label>
+            <span id="pitchVal" class="font-mono text-amber-400">1.00</span>
+          </div>
+          <input id="pitchRange" type="range" min="0.80" max="1.20" step="0.05" value="1.00" class="w-full" />
+        </div>
+      </div>
+
+      <div class="pt-2 border-t border-neutral-800 space-y-2.5">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <p class="text-xs font-medium text-neutral-300">Preprocessor Rules</p>
+          <div class="flex items-center gap-2 text-xs">
+            <label for="visargaMode" class="text-neutral-400">Glottal <span class="text-neutral-200">ः</span>:</label>
+            <select id="visargaMode" class="rounded-md border border-neutral-700 bg-neutral-950 px-2 py-1 text-xs text-neutral-100 focus:border-amber-500 focus:outline-none">
+              <option value="space" selected>Short pause (space)</option>
+              <option value="comma">Clear stop (comma)</option>
+              <option value="keep">Keep raw ः</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+          <label class="flex items-center gap-2 rounded-lg border border-neutral-800 bg-neutral-950/60 px-2.5 py-2 cursor-pointer">
+            <input id="ruleTypo" type="checkbox" checked class="accent-amber-500" />
+            <span>Fix आजाः → अञाः</span>
+          </label>
+          <label class="flex items-center gap-2 rounded-lg border border-neutral-800 bg-neutral-950/60 px-2.5 py-2 cursor-pointer">
+            <input id="ruleSplit" type="checkbox" checked class="accent-amber-500" />
+            <span>Split syllables</span>
+          </label>
+          <label class="flex items-center gap-2 rounded-lg border border-neutral-800 bg-neutral-950/60 px-2.5 py-2 cursor-pointer">
+            <input id="ruleAnchor" type="checkbox" checked class="accent-amber-500" />
+            <span>Anchor final मेना</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 pt-1">
+        <button id="playAllRawBtn" type="button" class="rounded-full border border-neutral-700 bg-neutral-950 px-3.5 py-1.5 text-xs font-medium text-neutral-200 hover:border-neutral-500 transition">
+          Play All Raw
+        </button>
+        <button id="playAllFixedBtn" type="button" class="rounded-full bg-amber-500 px-3.5 py-1.5 text-xs font-semibold text-neutral-950 hover:bg-amber-400 transition">
+          Play All Fixed
+        </button>
+        <button id="copyCodeBtn" type="button" class="ml-auto rounded-full border border-neutral-700 bg-neutral-950 px-3.5 py-1.5 text-xs font-medium text-amber-300 hover:border-amber-500 transition">
+          Copy JS Fix
+        </button>
+      </div>
+    </section>
+
+    <!-- Custom Tester -->
+    <section class="rounded-xl border border-neutral-800 bg-neutral-900/50 p-4 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-neutral-400">Custom Phrase Tester</h2>
+        <span class="text-[11px] text-neutral-500">Type any Mundari Devanagari line</span>
+      </div>
+      <div class="flex gap-2">
+        <input id="customInput" type="text" value="अञाः लुतुम सोमा तना।" placeholder="Type Mundari text..." class="flex-1 rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 focus:border-amber-500 focus:outline-none" />
+        <button id="customRawBtn" type="button" class="rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-xs font-medium text-neutral-200 hover:border-neutral-500">Raw</button>
+        <button id="customFixedBtn" type="button" class="rounded-lg bg-amber-500 px-3 py-2 text-xs font-semibold text-neutral-950 hover:bg-amber-400">Fixed</button>
+      </div>
+      <p class="text-xs text-neutral-400">Sent to TTS (Fixed): <span id="customPreview" class="text-amber-300 font-medium"></span></p>
+    </section>
+
+    <!-- Phrase Cards -->
+    <section class="space-y-3" id="phraseList"></section>
+
+    <!-- Footer Note -->
+    <p class="text-[11px] text-neutral-500 text-center pb-4">
+      Tip: Tap <strong class="text-neutral-400">Raw</strong> then <strong class="text-neutral-400">Fixed</strong> on each card. For true native palatal <code class="text-neutral-400">ञ</code> and glottal stops, use recorded <code class="text-neutral-400">.opus</code> clips for your 60 Phrasebook items and keep this function for dynamic replies.
+    </p>
+  </div>
+
+  <script>
+    const PHRASES = [
+      {
+        id: 'intro_name',
+        label: 'Greetings & Introductions',
+        raw: 'आजाः लुतुम सोमा तना।',
+        hl: 'aaja lutum soma tana.',
+        hi: 'मेरा नाम सोमा है।',
+        en: 'My name is Soma.',
+        issue: 'Typo आजाः → अञाः, dental त turned retroflex ट, stretched ताना.'
+      },
+      {
+        id: 'everyone_fine',
+        label: 'Mundari_Multilingual_v2',
+        raw: 'सोबेन को बुगिन गेआ।',
+        hl: 'soben ko bugin geaa.',
+        hi: 'सब अच्छे हैं।',
+        en: 'Everyone is fine.',
+        issue: 'Hindi schwa drop in सोबेन/बुगिन; गेआ read as गया.'
+      },
+      {
+        id: 'no_hospital',
+        label: 'Infrastructure & Education',
+        raw: 'हातु रे अस्पताल बानोः।',
+        hl: 'hatu re aspatal bano.',
+        hi: 'गाँव में अस्पताल नहीं है।',
+        en: 'There is no hospital in the village.',
+        issue: 'रे read as री, dental त → ट, final stop dropped on बानोः.'
+      },
+      {
+        id: 'board_vehicle',
+        label: 'Mundari_Multilingual_v2',
+        raw: 'मोटर सरवादा रेले देः तना।',
+        hl: 'motor saravada rele de tana.',
+        hi: 'गाड़ी सरवादा में चढ़ते हैं।',
+        en: 'We board the vehicle at Sarwada.',
+        issue: 'द → ड, रेले collapsed to "rail", देः weakened to द.'
+      },
+      {
+        id: 'murhu_market',
+        label: 'Culture, Social & Marketplace',
+        raw: 'जपाः रे मुरहू पीटी मेना ।',
+        hl: 'japa re murahu piti mena .',
+        hi: 'नजदीक में मुरहू बाजार है।',
+        en: 'There is Murhu market nearby.',
+        issue: 'जपाः → जाप, रे → री, final -a dropped in मेना ("men").'
+      },
+      {
+        id: 'you_friend',
+        label: '1st/2nd Person Pronouns',
+        raw: 'आम अञअः गाती तनम।',
+        hl: 'aam anyaah gati tanam.',
+        hi: 'तुम मेरे दोस्त हो।',
+        en: 'You are my friend.',
+        issue: 'अञअः flattened to अन्या, तनम stretched to तानम.'
+      }
+    ];
+
+    const customOverrides = {};
+    let voices = [];
+    let activeQueueToken = 0;
+
+    const voiceSelect = document.getElementById('voiceSelect');
+    const rateRange = document.getElementById('rateRange');
+    const rateVal = document.getElementById('rateVal');
+    const pitchRange = document.getElementById('pitchRange');
+    const pitchVal = document.getElementById('pitchVal');
+    const statusText = document.getElementById('statusText');
+    const voiceBadge = document.getElementById('voiceBadge');
+    const phraseList = document.getElementById('phraseList');
+    const customInput = document.getElementById('customInput');
+    const customPreview = document.getElementById('customPreview');
+    const visargaMode = document.getElementById('visargaMode');
+    const ruleTypo = document.getElementById('ruleTypo');
+    const ruleSplit = document.getElementById('ruleSplit');
+    const ruleAnchor = document.getElementById('ruleAnchor');
+
+    function toMundariSpeechText(text) {
+      let out = text || '';
+      if (ruleTypo.checked) {
+        out = out.replace(/आजाः/g, 'अञाः');
+      }
+      if (ruleSplit.checked) {
+        out = out
+          .replace(/रेले/g, 'रे ले')
+          .replace(/गेआ/g, 'गे आ')
+          .replace(/सोबेन/g, 'सो बेन')
+          .replace(/बुगिन/g, 'बु गिन')
+          .replace(/अञअः/g, 'अञा')
+          .replace(/सरवादा/g, 'सर वा दा')
+          .replace(/अस्पताल/g, 'अस पताल')
+          .replace(/लुतुम/g, 'लु तुम');
+      }
+      if (ruleAnchor.checked) {
+        out = out.replace(/मेना(\s*।|\s*$)/g, 'मेना,$1');
+      }
+      if (visargaMode.value === 'space') {
+        out = out.replace(/ः/g, ' ');
+      } else if (visargaMode.value === 'comma') {
+        out = out.replace(/ः/g, ', ');
+      }
+      return out.replace(/\s+।/g, '।').replace(/\s{2,}/g, ' ').trim();
+    }
+
+    function setStatus(msg, badgeText, isWarn) {
+      statusText.textContent = msg;
+      voiceBadge.textContent = badgeText;
+      voiceBadge.className = isWarn
+        ? 'shrink-0 rounded-full bg-amber-500/20 border border-amber-500/40 px-2.5 py-0.5 text-[11px] font-medium text-amber-300'
+        : 'shrink-0 rounded-full bg-neutral-800 px-2.5 py-0.5 text-[11px] font-medium text-neutral-300';
+    }
+
+    function loadVoices() {
+      if (!('speechSynthesis' in window)) {
+        setStatus('Web Speech API is not supported in this browser.', 'Unsupported', true);
+        return;
+      }
+      voices = window.speechSynthesis.getVoices() || [];
+      voiceSelect.innerHTML = '';
+
+      if (!voices.length) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'Default browser voice (voices still loading)';
+        voiceSelect.appendChild(opt);
+        setStatus('No voice list exposed yet. Tap a Play button to trigger device TTS.', 'Default', true);
+        return;
+      }
+
+      const sorted = [...voices].sort((a, b) => {
+        const score = (v) => {
+          const lang = (v.lang || '').toLowerCase();
+          if (lang === 'hi-in') return 0;
+          if (lang.startsWith('hi')) return 1;
+          if (lang.endsWith('-in')) return 2;
+          return 3;
+        };
+        return score(a) - score(b) || a.name.localeCompare(b.name);
+      });
+
+      sorted.forEach((v) => {
+        const opt = document.createElement('option');
+        opt.value = v.name;
+        opt.textContent = `${v.name} (${v.lang})${v.localService ? ' • local' : ''}`;
+        voiceSelect.appendChild(opt);
+      });
+
+      const bestHi = sorted.find((v) => (v.lang || '').toLowerCase().startsWith('hi'));
+      if (bestHi) {
+        voiceSelect.value = bestHi.name;
+        setStatus(`Selected Hindi voice: ${bestHi.name} (${bestHi.lang})`, 'hi-IN Ready', false);
+      } else {
+        setStatus('No Hindi (hi-IN) voice found. Install Hindi TTS in Android Settings for best results.', 'No hi-IN', true);
+      }
+    }
+
+    function stopSpeech() {
+      activeQueueToken++;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      document.querySelectorAll('[data-card]').forEach((el) => {
+        el.classList.remove('border-amber-500');
+        el.classList.add('border-neutral-800');
+      });
+    }
+
+    function speakText(text, cardId, modeLabel) {
+      if (!('speechSynthesis' in window)) {
+        setStatus('Speech synthesis is unavailable in this browser.', 'Unavailable', true);
+        return Promise.resolve();
+      }
+      return new Promise((resolve) => {
+        const utt = new SpeechSynthesisUtterance(text);
+        const chosen = voices.find((v) => v.name === voiceSelect.value);
+        if (chosen) {
+          utt.voice = chosen;
+          utt.lang = chosen.lang;
+        } else {
+          utt.lang = 'hi-IN';
+        }
+        utt.rate = parseFloat(rateRange.value);
+        utt.pitch = parseFloat(pitchRange.value);
+
+        const card = cardId ? document.querySelector(`[data-card="${cardId}"]`) : null;
+        if (card) {
+          card.classList.remove('border-neutral-800');
+          card.classList.add('border-amber-500');
+        }
+        setStatus(`Playing ${modeLabel}: "${text}"`, modeLabel, false);
+
+        utt.onend = () => {
+          if (card) {
+            card.classList.remove('border-amber-500');
+            card.classList.add('border-neutral-800');
+          }
+          resolve();
+        };
+        utt.onerror = () => {
+          if (card) {
+            card.classList.remove('border-amber-500');
+            card.classList.add('border-neutral-800');
+          }
+          setStatus('TTS playback stopped or failed on this device.', 'Error', true);
+          resolve();
+        };
+        window.speechSynthesis.speak(utt);
+      });
+    }
+
+    function getFixedText(item) {
+      if (Object.prototype.hasOwnProperty.call(customOverrides, item.id)) {
+        return customOverrides[item.id];
+      }
+      return toMundariSpeechText(item.raw);
+    }
+
+    function renderPhrases() {
+      customPreview.textContent = toMundariSpeechText(customInput.value);
+      phraseList.innerHTML = '';
+
+      PHRASES.forEach((item) => {
+        const fixedText = getFixedText(item);
+        const isEdited = Object.prototype.hasOwnProperty.call(customOverrides, item.id);
+        const card = document.createElement('article');
+        card.setAttribute('data-card', item.id);
+        card.className = 'rounded-xl border border-neutral-800 bg-neutral-900/60 p-4 space-y-3 transition-colors';
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-[11px] font-medium text-neutral-500">${item.label}</p>
+              <p class="text-lg font-medium text-neutral-50 mt-0.5">${item.raw}</p>
+              <p class="text-xs text-neutral-400 mt-0.5"><span class="text-amber-400 font-semibold">HL</span> ${item.hl} · <span class="text-neutral-300">${item.en}</span></p>
+            </div>
+          </div>
+          <p class="text-xs text-neutral-400 border-l-2 border-neutral-700 pl-2.5">${item.issue}</p>
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-[11px]">
+              <label class="text-neutral-400 font-medium">Fixed speech text ${isEdited ? '<span class="text-amber-400">(edited)</span>' : ''}</label>
+              ${isEdited ? `<button type="button" data-reset="${item.id}" class="text-neutral-400 hover:text-amber-300 underline">Reset</button>` : ''}
+            </div>
+            <input type="text" data-edit="${item.id}" value="${fixedText.replace(/"/g, '&quot;')}" class="w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-1.5 text-sm text-amber-200 focus:border-amber-500 focus:outline-none" />
+          </div>
+          <div class="flex flex-wrap items-center gap-2 pt-0.5">
+            <button type="button" data-play-raw="${item.id}" class="rounded-full border border-neutral-700 bg-neutral-950 px-3.5 py-1.5 text-xs font-medium text-neutral-200 hover:border-neutral-500 transition">
+              Play Raw
+            </button>
+            <button type="button" data-play-fixed="${item.id}" class="rounded-full bg-amber-500 px-3.5 py-1.5 text-xs font-semibold text-neutral-950 hover:bg-amber-400 transition">
+              Play Fixed
+            </button>
+          </div>
+        `;
+        phraseList.appendChild(card);
+      });
+    }
+
+    phraseList.addEventListener('click', (e) => {
+      const rawBtn = e.target.closest('[data-play-raw]');
+      if (rawBtn) {
+        const item = PHRASES.find((p) => p.id === rawBtn.dataset.playRaw);
+        if (item) {
+          stopSpeech();
+          speakText(item.raw, item.id, 'Raw');
+        }
+        return;
+      }
+      const fixBtn = e.target.closest('[data-play-fixed]');
+      if (fixBtn) {
+        const item = PHRASES.find((p) => p.id === fixBtn.dataset.playFixed);
+        if (item) {
+          stopSpeech();
+          speakText(getFixedText(item), item.id, 'Fixed');
+        }
+        return;
+      }
+      const resetBtn = e.target.closest('[data-reset]');
+      if (resetBtn) {
+        delete customOverrides[resetBtn.dataset.reset];
+        renderPhrases();
+      }
+    });
+
+    phraseList.addEventListener('input', (e) => {
+      const input = e.target.closest('[data-edit]');
+      if (input) {
+        customOverrides[input.dataset.edit] = input.value;
+      }
+    });
+
+    async function playQueue(mode) {
+      stopSpeech();
+      const myToken = activeQueueToken;
+      for (const item of PHRASES) {
+        if (myToken !== activeQueueToken) break;
+        const text = mode === 'raw' ? item.raw : getFixedText(item);
+        await speakText(text, item.id, mode === 'raw' ? 'Raw' : 'Fixed');
+        if (myToken !== activeQueueToken) break;
+        await new Promise((r) => setTimeout(r, 350));
+      }
+      if (myToken === activeQueueToken) {
+        setStatus(`Finished playing all 6 phrases (${mode}).`, 'Done', false);
+      }
+    }
+
+    function buildExportSnippet() {
+      const rules = [];
+      if (ruleTypo.checked) rules.push("    .replace(/आजाः/g, 'अञाः')");
+      if (ruleSplit.checked) {
+        rules.push(
+          "    .replace(/रेले/g, 'रे ले')",
+          "    .replace(/गेआ/g, 'गे आ')",
+          "    .replace(/सोबेन/g, 'सो बेन')",
+          "    .replace(/बुगिन/g, 'बु गिन')",
+          "    .replace(/अञअः/g, 'अञा')",
+          "    .replace(/सरवादा/g, 'सर वा दा')",
+          "    .replace(/अस्पताल/g, 'अस पताल')",
+          "    .replace(/लुतुम/g, 'लु तुम')"
+        );
+      }
+      if (ruleAnchor.checked) rules.push("    .replace(/मेना(\\s*।|\\s*$)/g, 'मेना,$1')");
+      if (visargaMode.value === 'space') rules.push("    .replace(/ः/g, ' ')");
+      if (visargaMode.value === 'comma') rules.push("    .replace(/ः/g, ', ')");
+      rules.push("    .replace(/\\s+।/g, '।')", "    .replace(/\\s{2,}/g, ' ')", "    .trim();");
+      return `function toMundariSpeechText(text) {\n  return (text || '')\n${rules.join('\n')}\n}`;
+    }
+
+    function copyToClipboard(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(
+          () => setStatus('Copied toMundariSpeechText() to clipboard.', 'Copied', false),
+          () => fallbackCopy(text)
+        );
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        setStatus('Copied toMundariSpeechText() to clipboard.', 'Copied', false);
+      } catch (err) {
+        setStatus('Copy blocked on this browser. Select the text manually.', 'Copy Failed', true);
+      }
+      document.body.removeChild(ta);
+    }
+
+    rateRange.addEventListener('input', () => {
+      rateVal.textContent = `${parseFloat(rateRange.value).toFixed(2)}x`;
+    });
+    pitchRange.addEventListener('input', () => {
+      pitchVal.textContent = parseFloat(pitchRange.value).toFixed(2);
+    });
+    [visargaMode, ruleTypo, ruleSplit, ruleAnchor].forEach((el) => {
+      el.addEventListener('change', renderPhrases);
+    });
+    customInput.addEventListener('input', () => {
+      customPreview.textContent = toMundariSpeechText(customInput.value);
+    });
+    document.getElementById('customRawBtn').addEventListener('click', () => {
+      stopSpeech();
+      speakText(customInput.value, null, 'Custom Raw');
+    });
+    document.getElementById('customFixedBtn').addEventListener('click', () => {
+      stopSpeech();
+      speakText(toMundariSpeechText(customInput.value), null, 'Custom Fixed');
+    });
+    document.getElementById('playAllRawBtn').addEventListener('click', () => playQueue('raw'));
+    document.getElementById('playAllFixedBtn').addEventListener('click', () => playQueue('fixed'));
+    document.getElementById('stopBtn').addEventListener('click', () => {
+      stopSpeech();
+      setStatus('Audio stopped.', 'Stopped', false);
+    });
+    document.getElementById('copyCodeBtn').addEventListener('click', () => copyToClipboard(buildExportSnippet()));
+
+    if ('speechSynthesis' in window) {
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    } else {
+      setStatus('Web Speech API is not supported in this browser.', 'Unsupported', true);
+    }
+
+    renderPhrases();
+  </script>
+</body>
+</html>
+```
