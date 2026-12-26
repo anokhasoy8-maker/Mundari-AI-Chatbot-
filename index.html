@@ -1,0 +1,4245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mundari Chatbot Lab</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        colors: {
+          amberbrand: {
+            50: '#fffbeb',
+            100: '#fef3c7',
+            500: '#f59e0b',
+            600: '#d97706',
+            700: '#b45309',
+          }
+        },
+        fontFamily: {
+          sans: ['Inter', 'Noto Sans Devanagari', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+        }
+      }
+    }
+  };
+</script>
+<style>
+  html, body { height: 100%; }
+  body {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    -webkit-tap-highlight-color: transparent;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+  .devanagari {
+    font-family: 'Noto Sans Devanagari', 'Kohinoor Devanagari', 'Mangal', 'Inter', sans-serif;
+    line-height: 1.65;
+  }
+  .chat-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+  .chat-scroll::-webkit-scrollbar-thumb { background: rgba(115,115,115,0.28); border-radius: 9999px; }
+  .chat-scroll::-webkit-scrollbar-track { background: transparent; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  @keyframes pulseRing {
+    0% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.45); }
+    70% { box-shadow: 0 0 0 12px rgba(217, 119, 6, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0); }
+  }
+  .mic-active { animation: pulseRing 1.5s ease-out infinite; }
+  .tok-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    margin: 2px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 11px;
+    white-space: pre;
+  }
+</style>
+<meta name="theme-color" content="#d97706">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body class="bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100 antialiased transition-colors duration-200">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toastMsg" class="bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 text-xs font-medium px-4 py-2 rounded-full shadow-md whitespace-nowrap"></div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="modalBackdrop" class="fixed inset-0 z-40 hidden items-center justify-center bg-neutral-950/40 backdrop-blur-[2px] p-4">
+    <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl max-w-sm w-full p-5 shadow-lg">
+      <h3 id="modalTitle" class="text-sm font-semibold text-neutral-900 dark:text-white mb-1">Confirm</h3>
+      <p id="modalBody" class="text-xs leading-relaxed text-neutral-500 dark:text-neutral-400 mb-5"></p>
+      <div class="flex justify-end gap-2">
+        <button id="modalCancel" type="button" class="px-3.5 py-2 rounded-lg text-xs font-medium border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition">Cancel</button>
+        <button id="modalOk" type="button" class="px-3.5 py-2 rounded-lg text-xs font-medium bg-neutral-900 hover:bg-neutral-800 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 text-white transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="max-w-5xl mx-auto px-3.5 sm:px-6 py-3 sm:py-5 flex flex-col min-h-screen">
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <h1 class="text-sm sm:text-base font-semibold tracking-tight">Mundari Chatbot Lab</h1>
+          <p class="text-[11px] text-neutral-500 dark:text-neutral-400">Hasada Grammar · Devanagari · Hinglish · Hindi · English</p>
+        </div>
+      </div>
+
+      <!-- Primary Controls -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <div class="inline-flex rounded-lg bg-neutral-200/60 dark:bg-neutral-900 p-0.5 border border-transparent dark:border-neutral-800" role="group" aria-label="Chat mode">
+          <button id="bRule" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium transition">Rule</button>
+          <button id="bLlm" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium transition">AI</button>
+        </div>
+        <button id="bTr" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition">Trans: On</button>
+        <button id="bInstall" type="button" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-medium bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 hover:opacity-90 transition">Install</button>
+        <button id="bVoiceToggle" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition">Voice: On</button>
+        <button id="bTheme" type="button" aria-label="Toggle dark mode" class="p-1.5 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition">
+          <svg id="themeIconSun" class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          <svg id="themeIconMoon" class="w-4 h-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Minimal Underline Tabs -->
+    <nav class="flex items-center justify-between gap-3 border-b border-neutral-200 dark:border-neutral-800 mb-4">
+      <div class="flex items-center gap-4 overflow-x-auto no-scrollbar -mb-px">
+        <button data-tab="chat" type="button" class="tab-btn py-2.5 text-xs sm:text-sm font-medium border-b-2 transition whitespace-nowrap">Chat Lab</button>
+        <button data-tab="live" type="button" class="tab-btn py-2.5 text-xs sm:text-sm font-medium border-b-2 transition whitespace-nowrap">Live Mode</button>
+        <button data-tab="phrasebook" type="button" class="tab-btn py-2.5 text-xs sm:text-sm font-medium border-b-2 transition whitespace-nowrap">Phrasebook <span id="phraseCountBadge" class="ml-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-neutral-200/70 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400">96</span></button>
+        <button data-tab="grammar" type="button" class="tab-btn py-2.5 text-xs sm:text-sm font-medium border-b-2 transition whitespace-nowrap">Grammar</button>
+        <button data-tab="settings" type="button" class="tab-btn py-2.5 text-xs sm:text-sm font-medium border-b-2 transition whitespace-nowrap">Settings</button>
+      </div>
+      <div class="flex items-center gap-2 shrink-0 pb-1.5">
+        <button id="bStopSpeak" type="button" class="hidden px-2 py-1 rounded-md text-[11px] font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 transition">Stop audio</button>
+        <button id="bReset" type="button" class="px-2 py-1 rounded-md text-[11px] font-medium text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition">Clear</button>
+      </div>
+    </nav>
+
+    <!-- TAB 1: CHAT LAB -->
+    <main id="tab-chat" class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- Chat Panel -->
+      <section class="lg:col-span-7 xl:col-span-8 bg-white dark:bg-neutral-900 border border-neutral-200/90 dark:border-neutral-800 rounded-2xl overflow-hidden flex flex-col">
+        <div id="banner" class="px-4 py-2 text-[11px] text-neutral-500 dark:text-neutral-400 border-b border-neutral-100 dark:border-neutral-800/80 flex items-center justify-between gap-2">
+          <span id="bannerText" class="truncate"></span>
+          <span id="providerPill" class="shrink-0 text-[10px] font-medium px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300"></span>
+        </div>
+
+        <div id="chat" class="chat-scroll h-[min(58vh,520px)] overflow-y-auto px-4 py-4 flex flex-col gap-3.5 bg-neutral-50/40 dark:bg-neutral-950/25"></div>
+
+        <!-- Starter Chips -->
+        <div id="chips" class="flex sm:flex-wrap gap-1.5 overflow-x-auto no-scrollbar sm:overflow-visible px-3.5 pt-2.5 pb-1 border-t border-neutral-100 dark:border-neutral-800/80 bg-white dark:bg-neutral-900"></div>
+
+        <!-- Listening Status -->
+        <div id="voiceStatus" class="hidden px-4 py-1.5 text-[11px] text-amber-700 dark:text-amber-400 font-medium flex items-center gap-2">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-600 animate-ping"></span>
+          <span id="voiceStatusText">Listening… speak now</span>
+        </div>
+
+        <!-- Input Form -->
+        <form id="form" class="p-3 flex items-center gap-2 bg-white dark:bg-neutral-900">
+          <button id="bMic" type="button" title="Voice input" aria-label="Toggle voice input" class="shrink-0 w-9 h-9 rounded-full border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/80 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-600 dark:text-neutral-300 flex items-center justify-center transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="23"/>
+              <line x1="8" y1="23" x2="16" y2="23"/>
+            </svg>
+          </button>
+          <input type="text" id="inp" autocomplete="off" placeholder="Ask in Mundari, Hinglish, Hindi, or English…" class="devanagari flex-1 min-w-0 bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700/80 rounded-full px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500/70 transition">
+          <button id="send" type="submit" class="shrink-0 px-4 py-2 rounded-full bg-neutral-900 hover:bg-neutral-800 dark:bg-amber-600 dark:hover:bg-amber-500 disabled:opacity-40 text-white text-xs font-medium transition">Send</button>
+        </form>
+      </section>
+
+      <!-- Inspector Column -->
+      <aside class="lg:col-span-5 xl:col-span-4 flex flex-col gap-3">
+        <!-- Token Visualizer -->
+        <section class="bg-white dark:bg-neutral-900 border border-neutral-200/90 dark:border-neutral-800 rounded-2xl p-4">
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <h2 class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Tokens</h2>
+            <span id="tokN" class="text-[11px] font-medium text-neutral-500 dark:text-neutral-400"></span>
+          </div>
+          <div id="toks" class="min-h-[40px] text-xs text-neutral-400 dark:text-neutral-500 leading-relaxed">Send a message to inspect Devanagari chunk splits.</div>
+          <div id="tokStats" class="hidden mt-3 pt-3 border-t border-neutral-100 dark:border-neutral-800 grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-lg py-1.5 px-2 bg-neutral-50 dark:bg-neutral-800/60">
+              <div id="statChars" class="text-sm font-semibold text-neutral-900 dark:text-white">0</div>
+              <div class="text-[10px] text-neutral-500 dark:text-neutral-400">Chars</div>
+            </div>
+            <div class="rounded-lg py-1.5 px-2 bg-neutral-50 dark:bg-neutral-800/60">
+              <div id="statBytes" class="text-sm font-semibold text-neutral-900 dark:text-white">0</div>
+              <div class="text-[10px] text-neutral-500 dark:text-neutral-400">Bytes</div>
+            </div>
+            <div class="rounded-lg py-1.5 px-2 bg-neutral-50 dark:bg-neutral-800/60">
+              <div id="statToks" class="text-sm font-semibold text-amber-600 dark:text-amber-400">0</div>
+              <div class="text-[10px] text-neutral-500 dark:text-neutral-400">Tokens</div>
+            </div>
+          </div>
+          <p class="mt-2.5 text-[10px] text-neutral-400 dark:text-neutral-500">Heuristic 2-char Devanagari split estimate.</p>
+        </section>
+
+        <!-- Payload Inspector -->
+        <section class="bg-white dark:bg-neutral-900 border border-neutral-200/90 dark:border-neutral-800 rounded-2xl p-4">
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <h2 class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Payload</h2>
+            <button id="bCopyPayload" type="button" class="text-[11px] font-medium px-2 py-0.5 rounded-md border border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition">Copy JSON</button>
+          </div>
+          <pre id="payload" class="chat-scroll font-mono text-[11px] bg-neutral-950 text-neutral-300 p-3 rounded-xl overflow-x-auto whitespace-pre-wrap break-words max-h-56 leading-relaxed border border-neutral-800/60">{}</pre>
+        </section>
+      </aside>
+    </main>
+
+    <!-- TAB 1B: LIVE TRIBAL LANGUAGE MODE -->
+    <section id="tab-live" class="hidden flex-1 flex-col gap-4 max-w-xl w-full mx-auto">
+      <div class="bg-white dark:bg-neutral-900 border border-neutral-200/90 dark:border-neutral-800 rounded-2xl p-5 sm:p-6 flex flex-col items-center text-center gap-5">
+        <div class="w-full flex items-center justify-between gap-2">
+          <div class="text-left">
+            <h2 class="text-sm sm:text-base font-semibold tracking-tight">Live Voice Mode</h2>
+            <p class="text-[11px] text-neutral-500 dark:text-neutral-400">Grounded in your Hasada Mundari phrasebook.</p>
+          </div>
+          <span id="liveModeStatus" class="text-[10px] font-medium px-2.5 py-1 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">Ready</span>
+        </div>
+
+        <!-- Direction Selector -->
+        <div class="w-full grid grid-cols-2 sm:grid-cols-4 gap-1 bg-neutral-100 dark:bg-neutral-800/70 p-1 rounded-xl">
+          <button data-dir="auto" type="button" class="live-dir-btn px-2 py-1.5 rounded-lg text-[11px] font-medium transition">Auto Q→A</button>
+          <button data-dir="hi-mun" type="button" class="live-dir-btn px-2 py-1.5 rounded-lg text-[11px] font-medium transition">HI / HL → Mun</button>
+          <button data-dir="en-mun" type="button" class="live-dir-btn px-2 py-1.5 rounded-lg text-[11px] font-medium transition">EN → Mun</button>
+          <button data-dir="mun-hi" type="button" class="live-dir-btn px-2 py-1.5 rounded-lg text-[11px] font-medium transition">Mun → HI/EN</button>
+        </div>
+
+        <!-- Minimal Voice Orb -->
+        <div class="py-2 flex flex-col items-center gap-3">
+          <button id="bLiveOrb" type="button" aria-label="Start or stop live voice mode" class="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-neutral-900 hover:bg-neutral-800 dark:bg-neutral-100 dark:hover:bg-white text-white dark:text-neutral-900 shadow-sm flex flex-col items-center justify-center gap-1 transition active:scale-95">
+            <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="23"/>
+              <line x1="8" y1="23" x2="16" y2="23"/>
+            </svg>
+            <span id="liveOrbLabel" class="text-[10px] font-semibold uppercase tracking-wider">Speak</span>
+          </button>
+
+          <label class="inline-flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400 cursor-pointer select-none">
+            <input id="chkLiveLoop" type="checkbox" class="accent-amber-600 w-3.5 h-3.5 rounded">
+            <span>Auto-listen next reply</span>
+          </label>
+        </div>
+
+        <!-- Live Transcript -->
+        <div class="w-full text-left border-t border-neutral-100 dark:border-neutral-800 pt-4">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-neutral-400 mb-1">You said</div>
+          <div id="liveHeard" class="devanagari text-sm text-neutral-700 dark:text-neutral-300 min-h-[22px]">Tap the mic and speak in Mundari, Hinglish, Hindi, or English…</div>
+        </div>
+
+        <!-- Live Output -->
+        <div id="liveReplyCard" class="w-full text-left bg-neutral-50 dark:bg-neutral-800/40 border border-neutral-200/80 dark:border-neutral-800 rounded-xl p-4 space-y-1">
+          <div class="flex items-center justify-between gap-2 pb-1">
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">Reply</span>
+            <span id="liveBadge" class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300">Offline verified</span>
+          </div>
+          <div id="liveOutMun" class="devanagari text-xl font-semibold text-neutral-900 dark:text-white">जोहार!</div>
+          <div id="liveOutHl" class="text-xs text-amber-700 dark:text-amber-400 italic">johar!</div>
+          <div id="liveOutHi" class="devanagari text-xs text-neutral-600 dark:text-neutral-300 pt-0.5">HI: जोहार / नमस्ते!</div>
+          <div id="liveOutEn" class="text-xs text-neutral-500 dark:text-neutral-400">EN: Greetings! Ready for live voice conversation.</div>
+          <div class="pt-2.5 flex items-center gap-2">
+            <button id="bLiveSpeakAgain" type="button" class="px-3 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 dark:bg-white dark:text-neutral-900 text-white text-[11px] font-medium transition">Repeat</button>
+            <button id="bLiveCopy" type="button" class="px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 text-[11px] font-medium hover:bg-neutral-100 dark:hover:bg-neutral-800 transition">Copy</button>
+          </div>
+        </div>
+
+        <!-- Quick Live Phrase Pad -->
+        <div class="w-full text-left">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-neutral-400 mb-2">Quick Phrases</div>
+          <div id="liveQuickPad" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PHRASEBOOK MANAGER -->
+    <section id="tab-phrasebook" class="hidden flex-1 flex-col gap-4">
+      <div class="bg-white dark:bg-neutral-900 border border-neutral-200/90 dark:border-neutral-800 rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-sm sm:text-base font-semibold tracking-tight">Verified Phrasebook</h2>
+            <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">96 verified entries — 60 Q→A pairs + 20 idioms, proverbs & vocab from Dr. Mansidh Barayud's grammar + 16 reference phrases.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="bExportBook" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition">Export</button>
+            <label class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition cursor-pointer">
+              Import
+              <input id="importBookInput" type="file" accept=".json,application/json" class="hidden">
+            </label>
+            <button id="bRestoreBook" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-neutral-200 dark:border-neutral-700 text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition">Restore</button>
+          </div>
+        </div>
+
+        <!-- Add Entry Form -->
+        <form id="addPhraseForm" class="bg-neutral-50 dark:bg-neutral-800/40 border border-neutral-200/70 dark:border-neutral-800 rounded-xl p-3.5 mb-4">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-2.5">Add Phrase</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            <input id="newM" type="text" required placeholder="Mundari (Devanagari)" class="devanagari bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/30">
+            <input id="newH" type="text" required placeholder="Hindi meaning" class="devanagari bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/30">
+            <input id="newE" type="text" required placeholder="English meaning" class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/30">
+            <input id="newK" type="text" required placeholder="Keywords (comma-separated)" class="devanagari bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/30">
+          </div>
+          <div class="mt-2.5 flex justify-end">
+            <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 dark:bg-amber-600 dark:hover:bg-amber-500 text-white text-xs font-medium transition">Add</button>
+          </div>
+        </form>
+
+        <!-- Search & Category Filter -->
+        <div class="mb-3 flex flex-wrap gap-2 items-center">
+          <input id="phraseSearch" type="text" placeholder="Search phrasebook…" class="devanagari flex-1 min-w-[180px] sm:max-w-xs bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/30">
+          <select id="phraseCategory" class="bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 rounded-lg px-3 py-1.5 text-xs">
+            <option value="ALL">All categories</option>
+          </select>
+        </div>
+
+        <!-- Phrase Cards Grid -->
+        <div id="phraseList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2B: HASADA GRAMMAR GUIDE (Dr. Mansidh Barayud, 2017) -->
+    <section id="tab-grammar" class="hidden flex-1 flex-col gap-4">
+      <div class="bg-white dark:bg-neutral-900 border border-neutral-200/90 dark:border-neutral-800 rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-semibold tracking-tight">Hasada Mundari Grammar Guide</h2>
+            <p class="devanagari text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">नवा होड़ो जगर मुंडि (नवीन मुण्डारी व्याकरण) — डॉ० मनसिद्ध बड़ायऊद् (2017)</p>
+          </div>
+          <span class="text-[10px] font-medium px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/60">Hasada (हसादअः)</span>
+        </div>
+
+        <!-- Grammar Section Pills -->
+        <div id="grammarSubTabs" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 border-b border-neutral-100 dark:border-neutral-800">
+          <button data-gsec="orthography" type="button" class="gsec-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition">Orthography</button>
+          <button data-gsec="pronouns" type="button" class="gsec-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition">Pronouns</button>
+          <button data-gsec="animacy" type="button" class="gsec-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition">Animacy</button>
+          <button data-gsec="cases" type="button" class="gsec-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition">Cases (8)</button>
+          <button data-gsec="tenses" type="button" class="gsec-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition">Tenses (10)</button>
+          <button data-gsec="idioms" type="button" class="gsec-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition">Idioms &amp; Proverbs</button>
+          <button data-gsec="vocab" type="button" class="gsec-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition">Vocabulary</button>
+          <button data-gsec="conjugator" type="button" class="gsec-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition">Conjugator</button>
+          <button data-gsec="quiz" type="button" class="gsec-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition">Practice Quiz</button>
+        </div>
+
+        <!-- Dynamic Grammar Content Container -->
+        <div id="grammarContent" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: VOICE & SETTINGS -->
+    <section id="tab-settings" class="hidden flex-1 grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+
+      <!-- Voice & Audio Card -->
+      <div class="bg-white dark:bg-neutral-900 border border-neutral-200/90 dark:border-neutral-800 rounded-2xl p-5 space-y-4">
+        <div>
+          <h2 class="text-sm font-semibold tracking-tight">Voice &amp; Audio</h2>
+          <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">Browser Speech Recognition and Read-Aloud settings.</p>
+        </div>
+
+        <div class="flex items-center justify-between gap-3 py-2.5 border-t border-b border-neutral-100 dark:border-neutral-800">
+          <div>
+            <div class="text-xs font-medium">Auto-read replies</div>
+            <div class="text-[11px] text-neutral-500 dark:text-neutral-400">Speak each bot reply automatically.</div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input id="chkAutoSpeak" type="checkbox" class="sr-only peer">
+            <div class="w-9 h-5 bg-neutral-200 dark:bg-neutral-700 rounded-full peer peer-checked:bg-amber-600 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+          </label>
+        </div>
+
+        <div>
+          <label for="selTtsText" class="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">Read aloud text</label>
+          <select id="selTtsText" class="w-full bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 rounded-lg px-3 py-2 text-xs">
+            <option value="mundari">Mundari (Devanagari)</option>
+            <option value="mundari_hindi">Mundari + Hindi</option>
+            <option value="hinglish">Hinglish (Romanized)</option>
+            <option value="hindi">Hindi meaning only</option>
+            <option value="english">English meaning only</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="selVoice" class="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">TTS Voice</label>
+          <select id="selVoice" class="w-full bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 rounded-lg px-3 py-2 text-xs"></select>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">
+            <label for="rngRate">Speech rate</label>
+            <span id="lblRate">0.95x</span>
+          </div>
+          <input id="rngRate" type="range" min="0.6" max="1.4" step="0.05" value="0.95" class="w-full accent-amber-600">
+        </div>
+
+        <div>
+          <label for="selRecLang" class="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">Mic language</label>
+          <select id="selRecLang" class="w-full bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 rounded-lg px-3 py-2 text-xs">
+            <option value="hi-IN">Hindi / Devanagari (hi-IN)</option>
+            <option value="en-IN">English – India (en-IN)</option>
+            <option value="en-US">English – US (en-US)</option>
+          </select>
+        </div>
+
+        <div class="pt-1 flex items-center gap-2.5">
+          <button id="bTestVoice" type="button" class="px-3.5 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 dark:bg-amber-600 dark:hover:bg-amber-500 text-white text-xs font-medium transition">Test Voice</button>
+          <span id="ttsSupportNote" class="text-[11px] text-neutral-500 dark:text-neutral-400"></span>
+        </div>
+      </div>
+
+      <!-- Model Provider Card -->
+      <div class="bg-white dark:bg-neutral-900 border border-neutral-200/90 dark:border-neutral-800 rounded-2xl p-5 space-y-4">
+        <div>
+          <h2 class="text-sm font-semibold tracking-tight">AI Provider &amp; Guardrails</h2>
+          <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">Choose offline simulator or connect a live endpoint.</p>
+        </div>
+
+        <div>
+          <label for="selProvider" class="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">Provider</label>
+          <select id="selProvider" class="w-full bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 rounded-lg px-3 py-2 text-xs">
+            <option value="demo">Built-in Grounded Simulator (offline, no key)</option>
+            <option value="gemini">Gemini API (live brain · free tier key)</option>
+            <option value="hf">Hugging Face / Fine-Tuned Mundari Model</option>
+            <option value="custom">Custom OpenAI / Cloudflare Worker Endpoint</option>
+          </select>
+        </div>
+
+        <div id="geminiFields" class="hidden space-y-2.5 p-3 rounded-xl bg-neutral-50 dark:bg-neutral-800/40 border border-neutral-200/70 dark:border-neutral-800">
+          <div>
+            <label for="inpGeminiKey" class="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">Gemini API Key (device only)</label>
+            <input id="inpGeminiKey" type="password" placeholder="AIza..." class="w-full bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg px-3 py-1.5 text-xs font-mono">
+          </div>
+          <div>
+            <label for="inpGeminiModel" class="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">Model name</label>
+            <input id="inpGeminiModel" type="text" value="gemini-2.5-flash" class="w-full bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg px-3 py-1.5 text-xs font-mono">
+          </div>
+        </div>
+
+        <div id="hfFields" class="hidden space-y-2.5 p-3 rounded-xl bg-neutral-50 dark:bg-neutral-800/40 border border-neutral-200/70 dark:border-neutral-800">
+          <div>
+            <label for="inpHfUrl" class="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">Hugging Face Inference / Model URL</label>
+            <input id="inpHfUrl" type="url" placeholder="https://api-inference.huggingface.co/models/your-user/mundari-model" class="w-full bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg px-3 py-1.5 text-xs font-mono">
+          </div>
+          <div>
+            <label for="inpHfToken" class="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">Bearer Token (optional, device only)</label>
+            <input id="inpHfToken" type="password" placeholder="hf_..." class="w-full bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg px-3 py-1.5 text-xs font-mono">
+          </div>
+          <p class="text-[10px] text-neutral-500 dark:text-neutral-400">Accepts <code>generated_text</code> or JSON <code>{mundari, hinglish, hindi, english}</code>.</p>
+        </div>
+
+        <div id="customFields" class="hidden space-y-2.5 p-3 rounded-xl bg-neutral-50 dark:bg-neutral-800/40 border border-neutral-200/70 dark:border-neutral-800">
+          <div>
+            <label for="inpCustomUrl" class="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">HTTPS POST Endpoint</label>
+            <input id="inpCustomUrl" type="url" placeholder="https://your-worker.example.com/v1/chat/completions" class="w-full bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg px-3 py-1.5 text-xs font-mono">
+          </div>
+          <div>
+            <label for="inpCustomKey" class="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">Bearer API Key (optional, device only)</label>
+            <input id="inpCustomKey" type="password" placeholder="sk-... or worker token" class="w-full bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg px-3 py-1.5 text-xs font-mono">
+          </div>
+          <div>
+            <label for="inpCustomModel" class="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">Model name (optional)</label>
+            <input id="inpCustomModel" type="text" placeholder="e.g. llama-3-8b-mundari" class="w-full bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg px-3 py-1.5 text-xs font-mono">
+          </div>
+          <p class="text-[10px] text-neutral-500 dark:text-neutral-400">Accepts <code>{mundari, hinglish, hindi, english, verified}</code> or OpenAI <code>choices[0].message.content</code>.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="bTestBrain" type="button" class="px-3.5 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 dark:bg-amber-600 dark:hover:bg-amber-500 text-white text-xs font-medium transition">Test Connection</button>
+          <span id="brainTestStatus" class="text-[11px] text-neutral-500 dark:text-neutral-400"></span>
+        </div>
+
+        <div>
+          <label for="sys" class="block text-[11px] font-medium text-neutral-600 dark:text-neutral-400 mb-1">System instruction</label>
+          <textarea id="sys" rows="3" class="w-full bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 rounded-lg p-3 text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-amber-500/30 resize-y">You are a respectful Hasada Mundari (हसादअः) language assistant grounded in Dr. Mansidh Barayud's grammar "Nawa Horo Jagar Mundi (नवीन मुण्डारी व्याकरण)". Reply in Mundari (Devanagari script, NEVER Munda Bani or Ol Chiki) with Hinglish, Hindi, and English meanings. Follow Hasada orthography: use स only (no श/ष), रि for ऋ, अइ/अए for ऐ, अउ/आउ for औ, word-final ङ (not ग्), visarga ः accurately (अइञाः, अमअः, अएअः), जना (not Naguri यना), रेअः (not रेयः), गेअ (not गेया), आद्/अर conjunctions, separate रे, attached -किङ/-को. Enforce animacy: मेनअः (inanimate) vs मेनअः+pron (animate); बनोःअ (inanimate) vs बङगअः+pron (animate); तनअः (inanimate) vs तनिः (animate). Never invent Mundari words; if unsure or not in the verified phrasebook, say clearly that it is not verified.</textarea>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+<script>
+// Hasada Mundari conversational dataset (96 entries: 60 Q->A pairs + 36 grammar/idiom/proverb/reference entries).
+const DEFAULT_RULES = [
+  {
+    "id": "b1qa_1",
+    "category": "Greetings and Introductions",
+    "q": "आमअ: लुतुम चिना: तना ?",
+    "qh": "आपका क्या नाम है?",
+    "qe": "What is your name?",
+    "k": [
+      "आमअ: लुतुम चिना: तना",
+      "आपका क्या नाम है",
+      "What is your name"
+    ],
+    "m": "अइञाः लुतुम सोमा तना।",
+    "h": "मेरा नाम सोमा है।",
+    "e": "My name is Soma.",
+    "note": "Greetings and Introductions"
+  },
+  {
+    "id": "b1qa_2",
+    "category": "Family and Household",
+    "q": "आपुमा: चान: लुतुम? ?",
+    "qh": "तुम्हारे पिताजी का नाम क्या है ?",
+    "qe": "What is your father's name?",
+    "k": [
+      "आपुमा: चान: लुतुम?",
+      "तुम्हारे पिताजी का नाम क्या है",
+      "What is your father's name"
+    ],
+    "m": "आपुजा: लुतुम मदन मुण्डा।",
+    "h": "मेरे पिताजी का नाम मदन है ।",
+    "e": "My father's name is Madan.",
+    "note": "Family and Household"
+  },
+  {
+    "id": "b1qa_3",
+    "category": "Family and Household",
+    "q": "चिमिनाङ होन-गांझा को मेना: कोआ ?",
+    "qh": "कितने बाल-बच्चे हैं?",
+    "qe": "How many children do you have?",
+    "k": [
+      "चिमिनाङ होन-गांझा को मेना: कोआ",
+      "कितने बाल-बच्चे हैं",
+      "How many children do you have"
+    ],
+    "m": "बारिया मेना: किना ।",
+    "h": "दो बच्चे हैं ।",
+    "e": "I have two children.",
+    "note": "Family and Household"
+  },
+  {
+    "id": "b1qa_4",
+    "category": "Infrastructure and Education",
+    "q": "जान इसकुल मेना: चि बानो ?",
+    "qh": "कोई विद्यालय है या नहीं?",
+    "qe": "Is there any school or not?",
+    "k": [
+      "जान इसकुल मेना: चि बानो",
+      "कोई विद्यालय है या नहीं",
+      "Is there any school or not"
+    ],
+    "m": "इसकुल मेना:।",
+    "h": "विद्यालय है।",
+    "e": "There is school.",
+    "note": "Infrastructure and Education"
+  },
+  {
+    "id": "b1qa_5",
+    "category": "Infrastructure and Education",
+    "q": "अस्पताल हातु रे मेना: चि बानो: ?",
+    "qh": "अस्पताल, गाँव में है या नहीं?",
+    "qe": "Is there a hospital in the village or not?",
+    "k": [
+      "अस्पताल हातु रे मेना: चि बानो:",
+      "अस्पताल, गाँव में है या नहीं",
+      "Is there a hospital in the village or not"
+    ],
+    "m": "हातु रे अस्पताल बानो:।",
+    "h": "गाँव में अस्पताल नहीं है।",
+    "e": "There is no hospital in the village.",
+    "note": "Infrastructure and Education"
+  },
+  {
+    "id": "b1qa_6",
+    "category": "Infrastructure and Education",
+    "q": "कोता: रेपे रानु रिकान तना ?",
+    "qh": "कहाँ इलाज कराते हो ?",
+    "qe": "Where do you get treatment?",
+    "k": [
+      "कोता: रेपे रानु रिकान तना",
+      "कहाँ इलाज कराते हो",
+      "Where do you get treatment"
+    ],
+    "m": "खूँटी रेले रानु रिकान तना।",
+    "h": "खूँटी में इलाज कराते हैं।",
+    "e": "Get treatment done in Khunti.",
+    "note": "Infrastructure and Education"
+  },
+  {
+    "id": "b1qa_7",
+    "category": "Food and Water",
+    "q": "आपे कोता: रा: दा: पे नू तना?",
+    "qh": "तुम लोग कहाँ का पानी पीते हो?",
+    "qe": "Where do you all drink water from?",
+    "k": [
+      "आपे कोता: रा: दा: पे नू तना",
+      "तुम लोग कहाँ का पानी पीते हो",
+      "Where do you all drink water from"
+    ],
+    "m": "आले डौँड़ि रेआ: दा: ले नू तना।",
+    "h": "हमलोग चुआँ का पानी पीते हैं।",
+    "e": "We drink water from a spring.",
+    "note": "Food and Water"
+  },
+  {
+    "id": "b1qa_8",
+    "category": "Village Geography and Distance",
+    "q": "हातुआते चिमिनाङ सांगिना खूँटी ?",
+    "qh": "गाँव से कितनी दूरी पर खूँटी है?",
+    "qe": "How far is Khunti from the village",
+    "k": [
+      "हातुआते चिमिनाङ सांगिना खूँटी",
+      "गाँव से कितनी दूरी पर खूँटी है",
+      "How far is Khunti from the village"
+    ],
+    "m": "हातु आते दास किलोमीटर सांगिना।",
+    "h": "गाँव से दस किलोमीटर दूर है।",
+    "e": "It is ten kilometers away from the village.",
+    "note": "Village Geography and Distance"
+  },
+  {
+    "id": "b1qa_9",
+    "category": "Village Geography and Distance",
+    "q": "हातु आते पका संडका चिमिनाङ सांगिना ?",
+    "qh": "गाँव से पक्की सड़क कितनी दूर है?",
+    "qe": "How far is the paved road from the village?",
+    "k": [
+      "हातु आते पका संडका चिमिनाङ सांगिना",
+      "गाँव से पक्की सड़क कितनी दूर है",
+      "How far is the paved road from the village"
+    ],
+    "m": "बार किलोमीटर सांगिन रे मेना: ।",
+    "h": "दो किलो मीटर दूर पर है।",
+    "e": "It is 2 kilometers away.",
+    "note": "Village Geography and Distance"
+  },
+  {
+    "id": "b1qa_10",
+    "category": "Transportation and Roads",
+    "q": "हातुरा: होरा चिल्का मेना ?",
+    "qh": "गाँव का रास्ता कैसा है?",
+    "qe": "How is the village road?",
+    "k": [
+      "हातुरा: होरा चिल्का मेना",
+      "गाँव का रास्ता कैसा है",
+      "How is the village road"
+    ],
+    "m": "हातुरा: होरा बेस बानो: ।",
+    "h": "गाँव का रास्ता ठीक नहीं है।",
+    "e": "The road to the village is not good.",
+    "note": "Transportation and Roads"
+  },
+  {
+    "id": "b1qa_11",
+    "category": "Transportation and Roads",
+    "q": "हातुरा: होरा रे मोटर सेसेन तना?",
+    "qh": "गाँव के रास्ते पर गाड़ी चलती है?",
+    "qe": "Do vehicles run on the village road?",
+    "k": [
+      "हातुरा: होरा रे मोटर सेसेन तना",
+      "गाँव के रास्ते पर गाड़ी चलती है",
+      "Do vehicles run on the village road"
+    ],
+    "m": "टाराक जेटे सिंगि सेनो: दाड़िओ: तना।",
+    "h": "ट्रक गर्मी में जा सकती है।",
+    "e": "Trucks can go during the summer.",
+    "note": "Transportation and Roads"
+  },
+  {
+    "id": "b1qa_12",
+    "category": "Culture, Social and Marketplace",
+    "q": "ओको सामाए पे जोलोम जदा ?",
+    "qh": "किस समय लिपाई करते हो?",
+    "qe": "At what time do you do lipai (mud plastering)?",
+    "k": [
+      "ओको सामाए पे जोलोम जदा",
+      "किस समय लिपाई करते हो",
+      "At what time do you do lipai (mud plastering)"
+    ],
+    "m": "बा रे ले जोलोम जदा।",
+    "h": "सरहुल के समय लिपाई करते हैं।",
+    "e": "We do mud plastering during Sarhul.",
+    "note": "Culture, Social and Marketplace"
+  },
+  {
+    "id": "b1qa_13",
+    "category": "Culture, Social and Marketplace",
+    "q": "जपा: नाड़े: रे जान पीटि मेना ?",
+    "qh": "नजदीक में कोई बाजार है ?",
+    "qe": "Is there any market nearby?",
+    "k": [
+      "जपा: नाड़े: रे जान पीटि मेना",
+      "नजदीक में कोई बाजार है",
+      "Is there any market nearby"
+    ],
+    "m": "जपा: रे मुरहू पीटि मेना: ।",
+    "h": "नजदीक में मुरहू बाजार है।",
+    "e": "There is Murhu market nearby.",
+    "note": "Culture, Social and Marketplace"
+  },
+  {
+    "id": "b1qa_14",
+    "category": "Culture, Social and Marketplace",
+    "q": "मिण्डी-मेरोम को राकाब कोआ चि ?",
+    "qh": "भेड़-बकरी चढ़ाते हैं क्या ?",
+    "qe": "Do people sell sheep and goats there ?",
+    "k": [
+      "मिण्डी-मेरोम को राकाब कोआ चि",
+      "भेड़-बकरी चढ़ाते हैं क्या",
+      "Do people sell sheep and goats there"
+    ],
+    "m": "हे, मिण्डी मेरोम नतिन लुतुमआ कना ।",
+    "h": "हाँ, भेड़-बकरी के लिए विख्यात है।",
+    "e": "Yes, the place is known for sheep and goats.",
+    "note": "Culture, Social and Marketplace"
+  },
+  {
+    "id": "b1qa_15",
+    "category": "General Actions and Skills",
+    "q": "अड़ान्दि आकनाम चि ?",
+    "qh": "शादी-शुदा हो ?",
+    "qe": "Are you married?",
+    "k": [
+      "अड़ान्दि आकनाम चि",
+      "शादी-शुदा हो",
+      "Are you married"
+    ],
+    "m": "हे, अड़ान्दि आकानाञ।",
+    "h": "हाँ, मैंने शादी की है ।",
+    "e": "Yes, I am married.",
+    "note": "General Actions and Skills"
+  },
+  {
+    "id": "kin_01",
+    "category": "Kinship & Personal Pronouns",
+    "q": "अइञ् ओकोए तनिञ्?",
+    "qh": "मैं कौन हूँ?",
+    "qe": "Who am I?",
+    "k": [
+      "अइञ् ओकोए तनिञ्?",
+      "Ainj okoe taninj?",
+      "मैं कौन हूँ?",
+      "Who am I?",
+      "अइञ्",
+      "ainj",
+      "ओकोए",
+      "okoe",
+      "तनिञ्",
+      "taninj",
+      "मैं कौन",
+      "main kaun",
+      "who am i"
+    ],
+    "m": "आम अञअः गाती तनम।",
+    "h": "तुम मेरे दोस्त हो।",
+    "e": "You are my friend.",
+    "note": "1st/2nd person pronouns; 'gati' = friend."
+  },
+  {
+    "id": "kin_02",
+    "category": "Kinship & Personal Pronouns",
+    "q": "अले ओकोए तनिले?",
+    "qh": "हम कौन हैं?",
+    "qe": "Who are we?",
+    "k": [
+      "अले ओकोए तनिले?",
+      "Ale okoe tanile?",
+      "हम कौन हैं?",
+      "Who are we?",
+      "अले",
+      "ale",
+      "ओकोए",
+      "okoe",
+      "तनिले",
+      "tanile",
+      "हम कौन",
+      "hum kaun",
+      "who are we"
+    ],
+    "m": "अपे अलेयाः हगा को तनापे।",
+    "h": "तुम सब हमारे भाई हो।",
+    "e": "You all are our brothers.",
+    "note": "Plural pronouns (exclusive 'ale', plural 'ape'); 'haga' = brother."
+  },
+  {
+    "id": "kin_03",
+    "category": "Kinship & Personal Pronouns",
+    "q": "अएः ओकोए तनिः?",
+    "qh": "वह कौन है?",
+    "qe": "Who is he/she?",
+    "k": [
+      "अएः ओकोए तनिः?",
+      "Aeh okoe tanih?",
+      "वह कौन है?",
+      "Who is he/she?",
+      "अएः",
+      "aeh",
+      "ओकोए",
+      "okoe",
+      "तनिः",
+      "tanih",
+      "वह कौन",
+      "woh kaun",
+      "who is he",
+      "who is she"
+    ],
+    "m": "अएः अञअः आपु तनिः।",
+    "h": "वह मेरे पिता हैं।",
+    "e": "He is my father.",
+    "note": "3rd person singular pronoun; 'apu' = father."
+  },
+  {
+    "id": "kin_04",
+    "category": "Kinship & Personal Pronouns",
+    "q": "आको ओकोए तनाको?",
+    "qh": "वे कौन हैं?",
+    "qe": "Who are they?",
+    "k": [
+      "आको ओकोए तनाको?",
+      "Ako okoe tanako?",
+      "वे कौन हैं?",
+      "Who are they?",
+      "आको",
+      "ako",
+      "ओकोए",
+      "okoe",
+      "तनाको",
+      "tanako",
+      "वे कौन",
+      "we kaun",
+      "who are they"
+    ],
+    "m": "आको अञअः एंगा और आपु तनाको।",
+    "h": "वे मेरे माता और पिता हैं।",
+    "e": "They are my mother and father.",
+    "note": "3rd person plural pronoun; 'enga' = mother, 'apu' = father."
+  },
+  {
+    "id": "gen_01",
+    "category": "Gender & Identity Interrogatives",
+    "q": "नि ओकोए कोड़ा तनिः?",
+    "qh": "यह कौन लड़का है?",
+    "qe": "Who is this boy?",
+    "k": [
+      "नि ओकोए कोड़ा तनिः?",
+      "Ni okoe koda tanih?",
+      "यह कौन लड़का है?",
+      "Who is this boy?",
+      "नि",
+      "ni",
+      "कोड़ा",
+      "koda",
+      "ओकोए",
+      "okoe",
+      "यह कौन लड़का",
+      "yeh kaun ladka",
+      "who is this boy"
+    ],
+    "m": "नि अञअः बबु तनिः।",
+    "h": "यह मेरा बेटा है।",
+    "e": "This is my son.",
+    "note": "Near demonstrative 'ni'; 'koda' = boy, 'babu' = son."
+  },
+  {
+    "id": "gen_02",
+    "category": "Gender & Identity Interrogatives",
+    "q": "हन ओकोए कुड़ी तनिः?",
+    "qh": "वह कौन लड़की है?",
+    "qe": "Who is that girl?",
+    "k": [
+      "हन ओकोए कुड़ी तनिः?",
+      "Han okoe kudi tanih?",
+      "वह कौन लड़की है?",
+      "Who is that girl?",
+      "हन",
+      "han",
+      "कुड़ी",
+      "kudi",
+      "ओकोए",
+      "okoe",
+      "वह कौन लड़की",
+      "woh kaun ladki",
+      "who is that girl"
+    ],
+    "m": "हन अञअः मइ तनिः।",
+    "h": "वह मेरी बेटी है।",
+    "e": "That is my daughter.",
+    "note": "Far demonstrative 'han'; 'kudi' = girl, 'mai' = daughter."
+  },
+  {
+    "id": "gen_03",
+    "category": "Gender & Identity Interrogatives",
+    "q": "नि ओकोए हाड़म तनिः?",
+    "qh": "यह कौन बूढ़ा आदमी है?",
+    "qe": "Who is this old man?",
+    "k": [
+      "नि ओकोए हाड़म तनिः?",
+      "Ni okoe haram tanih?",
+      "यह कौन बूढ़ा आदमी है?",
+      "Who is this old man?",
+      "नि",
+      "ni",
+      "हाड़म",
+      "haram",
+      "आजा",
+      "aaja",
+      "बूढ़ा आदमी",
+      "budha aadmi",
+      "old man",
+      "grandfather"
+    ],
+    "m": "नि अञअः आजा तनिः।",
+    "h": "यह मेरे दादाजी हैं।",
+    "e": "This is my grandfather.",
+    "note": "'haram' = old man; 'aaja' = grandfather."
+  },
+  {
+    "id": "gen_04",
+    "category": "Gender & Identity Interrogatives",
+    "q": "हन ओकोए बुडि तनिः?",
+    "qh": "वह कौन बुढ़िया है?",
+    "qe": "Who is that old woman?",
+    "k": [
+      "हन ओकोए बुडि तनिः?",
+      "Han okoe budi tanih?",
+      "वह कौन बुढ़िया है?",
+      "Who is that old woman?",
+      "हन",
+      "han",
+      "बुडि",
+      "budi",
+      "आजी",
+      "aaji",
+      "बुढ़िया",
+      "budhiya",
+      "old woman",
+      "grandmother"
+    ],
+    "m": "हन अञअः आजी तनिः।",
+    "h": "वह मेरी दादीजी हैं।",
+    "e": "That is my grandmother.",
+    "note": "'budi' = old woman; 'aaji' = grandmother."
+  },
+  {
+    "id": "cnt_01",
+    "category": "Basic Counting (1-20) & Animals",
+    "q": "ओताः रे मियद उरिः मेनाःइः?",
+    "qh": "क्या यहाँ एक गाय है?",
+    "qe": "Is there one cow here?",
+    "k": [
+      "ओताः रे मियद उरिः मेनाःइः?",
+      "Otah re miyad urih menah-ih?",
+      "क्या यहाँ एक गाय है?",
+      "Is there one cow here?",
+      "ओताः",
+      "otah",
+      "मियद",
+      "miyad",
+      "बरिया",
+      "baria",
+      "उरिः",
+      "urih",
+      "एक गाय",
+      "do gay",
+      "one cow",
+      "two cows"
+    ],
+    "m": "का, ओताः रे बरिया उरिः मेनाःकिञ।",
+    "h": "नहीं, यहाँ दो गाएँ हैं।",
+    "e": "No, there are two cows here.",
+    "note": "1 = miyad, 2 = baria, 'urih' = cow; dual marker '-kinj'."
+  },
+  {
+    "id": "cnt_02",
+    "category": "Basic Counting (1-20) & Animals",
+    "q": "बिर रे अपिया कुल मेनाःकोआ?",
+    "qh": "क्या जंगल में तीन शेर हैं?",
+    "qe": "Are there three lions in the forest?",
+    "k": [
+      "बिर रे अपिया कुल मेनाःकोआ?",
+      "Bir re apia kula menah-koa?",
+      "क्या जंगल में तीन शेर हैं?",
+      "Are there three lions in the forest?",
+      "बिर",
+      "bir",
+      "अपिया",
+      "apia",
+      "उपुनाः",
+      "upunah",
+      "कुल",
+      "kula",
+      "तीन शेर",
+      "char sher",
+      "three lions",
+      "four lions",
+      "forest"
+    ],
+    "m": "का, बिर रे उपुनअः कुल मेनाःकोआ।",
+    "h": "नहीं, जंगल में चार शेर हैं।",
+    "e": "No, there are four lions in the forest.",
+    "note": "3 = apia, 4 = upun/upunah, 'bir' = forest."
+  },
+  {
+    "id": "cnt_03",
+    "category": "Basic Counting (1-20) & Animals",
+    "q": "ओड़ाः रे गेलेया मुईः को मेनाःकोआ?",
+    "qh": "क्या घर में दस चींटियाँ हैं?",
+    "qe": "Are there ten ants in the house?",
+    "k": [
+      "ओड़ाः रे गेलेया मुईः को मेनाःकोआ?",
+      "Odah re geleya muih ko menah-koa?",
+      "क्या घर में दस चींटियाँ हैं?",
+      "Are there ten ants in the house?",
+      "ओड़ाः",
+      "odah",
+      "गेलेया",
+      "geleya",
+      "हइसी",
+      "hisi",
+      "मुईः",
+      "muih",
+      "दस चींटियाँ",
+      "bees chintiyan",
+      "ten ants",
+      "twenty ants",
+      "house"
+    ],
+    "m": "का, ओड़ाः रे हइसी मुईः को मेनाःकोआ।",
+    "h": "नहीं, घर में बीस चींटियाँ हैं।",
+    "e": "No, there are twenty ants in the house.",
+    "note": "10 = geleya, 20 = hisi, 'odah' = house, 'muih' = ant."
+  },
+  {
+    "id": "mat_01",
+    "category": "Material Nouns & Daily Quantities",
+    "q": "ने चउलि चह्रिः तना?",
+    "qh": "यह चावल क्या है?",
+    "qe": "What is this rice?",
+    "k": [
+      "ने चउलि चह्रिः तना?",
+      "Ne chauli chahrih tana?",
+      "यह चावल क्या है?",
+      "What is this rice?",
+      "चउलि",
+      "chauli",
+      "विति मेता",
+      "biti meta",
+      "rice",
+      "चावल",
+      "material noun"
+    ],
+    "m": "ने चउलि विति मेता तना।",
+    "h": "यह चावल द्रव्यवाचक संज्ञा (Material Noun) है।",
+    "e": "This rice is a material noun.",
+    "note": "Material noun example; 'chauli' = rice."
+  },
+  {
+    "id": "mat_02",
+    "category": "Material Nouns & Daily Quantities",
+    "q": "आमअः ओड़ाः रे चीनी मेनाः?",
+    "qh": "क्या तुम्हारे घर में चीनी है?",
+    "qe": "Is there sugar in your house?",
+    "k": [
+      "आमअः ओड़ाः रे चीनी मेनाः?",
+      "Amah odah re chini menah?",
+      "क्या तुम्हारे घर में चीनी है?",
+      "Is there sugar in your house?",
+      "चीनी",
+      "chini",
+      "मिद हइसी गेलेया",
+      "mid hisi geleya",
+      "ओड़ाः",
+      "odah",
+      "sugar",
+      "तीस",
+      "thirty"
+    ],
+    "m": "हे, अले ओड़ाः रे मिद हइसी गेलेया चीनी मेनाः।",
+    "h": "हाँ, हमारे घर में तीस (किलो) चीनी है।",
+    "e": "Yes, there is thirty (kilos) of sugar in our house.",
+    "note": "30 = mid hisi geleya (1×20 + 10); 'chini' = sugar."
+  },
+  {
+    "id": "abs_01",
+    "category": "Abstract Nouns & Qualities",
+    "q": "आमाः कामि रे कमिया मेनाः?",
+    "qh": "क्या तुम्हारे काम में परिश्रम है?",
+    "qe": "Is there diligence in your work?",
+    "k": [
+      "आमाः कामि रे कमिया मेनाः?",
+      "Amah kami re kamiya menah?",
+      "क्या तुम्हारे काम में परिश्रम है?",
+      "Is there diligence in your work?",
+      "कामि",
+      "kami",
+      "कमिया",
+      "kamiya",
+      "बोरोन मेता",
+      "boron meta",
+      "परिश्रम",
+      "diligence",
+      "abstract noun"
+    ],
+    "m": "हे, अञअः कामि रे कमिया और बोरोन मेता मेनाः।",
+    "h": "हाँ, मेरे काम में परिश्रम और भाववाचक गुण है।",
+    "e": "Yes, there is diligence and abstract quality in my work.",
+    "note": "Abstract noun example; 'kami' = work, 'boron meta' = abstract noun/quality."
+  },
+  {
+    "id": "abs_02",
+    "category": "Abstract Nouns & Qualities",
+    "q": "ओताः रे तुतुकुन मेनाः चि?",
+    "qh": "क्या यहाँ ठंडक है?",
+    "qe": "Is there coldness here?",
+    "k": [
+      "ओताः रे तुतुकुन मेनाः चि?",
+      "Otah re tutukun menah chi?",
+      "क्या यहाँ ठंडक है?",
+      "Is there coldness here?",
+      "तुतुकुन",
+      "tutukun",
+      "लोलो",
+      "lolo",
+      "ओताः",
+      "otah",
+      "ठंडक",
+      "गर्मी",
+      "coldness",
+      "heat",
+      "hot"
+    ],
+    "m": "का, ओताः रे ना दो लोलो मेनाः।",
+    "h": "नहीं, यहाँ अभी गर्मी है।",
+    "e": "No, there is heat here right now.",
+    "note": "'tutukun' = coldness, 'lolo' = heat/hot, 'na do' = right now."
+  },
+  {
+    "id": "cnt_04",
+    "category": "Intermediate Counting (21-50) & Commerce",
+    "q": "पीटि रे मिद हइसी मियद मेरोम को मेनाःकोआ?",
+    "qh": "क्या बाज़ार में इक्कीस बकरियाँ हैं?",
+    "qe": "Are there twenty-one goats in the market?",
+    "k": [
+      "पीटि रे मिद हइसी मियद मेरोम को मेनाःकोआ?",
+      "Piti re mid hisi miyad merom ko menah-koa?",
+      "क्या बाज़ार में इक्कीस बकरियाँ हैं?",
+      "Are there twenty-one goats in the market?",
+      "पीटि",
+      "piti",
+      "मिद हइसी मियद",
+      "mid hisi miyad",
+      "मिद हइसी अपिया",
+      "mid hisi apia",
+      "मेरोम",
+      "merom",
+      "बाज़ार",
+      "market",
+      "बकरी",
+      "goat",
+      "twenty-one",
+      "twenty-three"
+    ],
+    "m": "का, पीटि रे मिद हइसी अपिया मेरोम को मेनाःकोआ।",
+    "h": "नहीं, बाज़ार में तेईस बकरियाँ हैं।",
+    "e": "No, there are twenty-three goats in the market.",
+    "note": "21 = mid hisi miyad, 23 = mid hisi apia; 'piti' = market, 'merom' = goat."
+  },
+  {
+    "id": "cnt_05",
+    "category": "Intermediate Counting (21-50) & Commerce",
+    "q": "बर हइसी दीरी हंबल गेआ चि?",
+    "qh": "क्या चालीस पत्थर भारी हैं?",
+    "qe": "Are forty stones heavy?",
+    "k": [
+      "बर हइसी दीरी हंबल गेआ चि?",
+      "Bar hisi deeri hambal gea chi?",
+      "क्या चालीस पत्थर भारी हैं?",
+      "Are forty stones heavy?",
+      "बर हइसी",
+      "bar hisi",
+      "दीरी",
+      "deeri",
+      "हंबल",
+      "hambal",
+      "रमल",
+      "ramal",
+      "बानोः",
+      "banoh",
+      "चालीस",
+      "forty",
+      "पत्थर",
+      "stone",
+      "heavy",
+      "light"
+    ],
+    "m": "हे, बर हइसी दीरी हंबल गेआ और रमल बानोः।",
+    "h": "हाँ, चालीस पत्थर भारी हैं और हल्के नहीं हैं।",
+    "e": "Yes, forty stones are heavy and not light.",
+    "note": "40 = bar hisi (2×20); 'deeri' = stone, 'hambal' = heavy, 'ramal' = light, 'banoh' = not."
+  },
+  {
+    "id": "cnt_06",
+    "category": "Intermediate Counting (21-50) & Commerce",
+    "q": "बर हइसी गेलेया होडो को सेनोः तना को?",
+    "qh": "क्या पचास लोग जा रहे हैं?",
+    "qe": "Are fifty people going?",
+    "k": [
+      "बर हइसी गेलेया होडो को सेनोः तना को?",
+      "Bar hisi geleya hodo ko senoh tana ko?",
+      "क्या पचास लोग जा रहे हैं?",
+      "Are fifty people going?",
+      "बर हइसी गेलेया",
+      "bar hisi geleya",
+      "होडो",
+      "hodo",
+      "सेनोः",
+      "senoh",
+      "पचास",
+      "fifty",
+      "लोग",
+      "people",
+      "going"
+    ],
+    "m": "हे, बर हइसी गेलेया होडो को सेनोः तना।",
+    "h": "हाँ, पचास लोग जा रहे हैं।",
+    "e": "Yes, fifty people are going.",
+    "note": "50 = bar hisi geleya (2×20 + 10); 'hodo' = person/people, 'senoh' = go."
+  },
+  {
+    "id": "col_01",
+    "category": "Collective Nouns & Assemblies",
+    "q": "सभा रे थोक मेता मेनाः?",
+    "qh": "क्या सभा में समूहवाचक संज्ञा है?",
+    "qe": "Is there a collective noun in the assembly?",
+    "k": [
+      "सभा रे थोक मेता मेनाः?",
+      "Sabha re thok meta menah?",
+      "क्या सभा में समूहवाचक संज्ञा है?",
+      "Is there a collective noun in the assembly?",
+      "सभा",
+      "sabha",
+      "थोक मेता",
+      "thok meta",
+      "समूहवाचक संज्ञा",
+      "collective noun",
+      "assembly"
+    ],
+    "m": "हे, सभा मियद थोक मेता तना।",
+    "h": "हाँ, सभा एक समूहवाचक संज्ञा है।",
+    "e": "Yes, assembly is a collective noun.",
+    "note": "Collective noun example; 'sabha' = assembly."
+  },
+  {
+    "id": "col_02",
+    "category": "Collective Nouns & Assemblies",
+    "q": "पीटि रे चिमिन् होडो को मेनाःकोआ?",
+    "qh": "बाज़ार में कितने लोग हैं?",
+    "qe": "How many people are in the market?",
+    "k": [
+      "पीटि रे चिमिन् होडो को मेनाःकोआ?",
+      "Piti re chimin hodo ko menah-koa?",
+      "बाज़ार में कितने लोग हैं?",
+      "How many people are in the market?",
+      "पीटि",
+      "piti",
+      "चिमिन्",
+      "chimin",
+      "अपि हइसी",
+      "api hisi",
+      "होडो",
+      "hodo",
+      "बाज़ार",
+      "market",
+      "कितने लोग",
+      "how many people",
+      "साठ",
+      "sixty"
+    ],
+    "m": "पीटि रे अपि हइसी होडो को मेनाःकोआ।",
+    "h": "बाज़ार में साठ लोग हैं।",
+    "e": "There are sixty people in the market.",
+    "note": "60 = api hisi (3×20); 'piti' = market, 'chimin' = how many, 'hodo' = people."
+  },
+  {
+    "id": "cnt_07",
+    "category": "Advanced Counting (51-80) & Livestock",
+    "q": "आमाः गुड़ा रे बर हइसी गेलेया मियद सिम को मेनाःकोआ?",
+    "qh": "क्या तुम्हारे बाड़े में इक्यावन मुर्गियाँ हैं?",
+    "qe": "Are there fifty-one chickens in your shed?",
+    "k": [
+      "आमाः गुड़ा रे बर हइसी गेलेया मियद सिम को मेनाःकोआ?",
+      "Amah guda re bar hisi geleya miyad sim ko menah-koa?",
+      "क्या तुम्हारे बाड़े में इक्यावन मुर्गियाँ हैं?",
+      "Are there fifty-one chickens in your shed?",
+      "गुड़ा",
+      "guda",
+      "बर हइसी गेलेया मियद",
+      "bar hisi geleya miyad",
+      "बर हइसी गेलेया अपिया",
+      "bar hisi geleya apia",
+      "सिम",
+      "sim",
+      "इक्यावन",
+      "तिरपन",
+      "fifty-one",
+      "fifty-three",
+      "मुर्गियाँ",
+      "chickens"
+    ],
+    "m": "का, अले ओड़ाः रे बर हइसी गेलेया अपिया सिम को मेनाःकोआ।",
+    "h": "नहीं, हमारे घर में तिरपन मुर्गियाँ हैं।",
+    "e": "No, there are fifty-three chickens in our house.",
+    "note": "51 = bar hisi geleya miyad (2×20+10+1), 53 = bar hisi geleya apia (2×20+10+3); 'sim' = chicken."
+  },
+  {
+    "id": "cnt_08",
+    "category": "Advanced Counting (51-80) & Livestock",
+    "q": "बिर रे अपि हइसी एया सिलिब को मेनाःकोआ?",
+    "qh": "क्या जंगल में सरसठ हिरण हैं?",
+    "qe": "Are there sixty-seven deer in the forest?",
+    "k": [
+      "बिर रे अपि हइसी एया सिलिब को मेनाःकोआ?",
+      "Bir re api hisi eya silib ko menah-koa?",
+      "क्या जंगल में सरसठ हिरण हैं?",
+      "Are there sixty-seven deer in the forest?",
+      "बिर",
+      "bir",
+      "अपि हइसी एया",
+      "api hisi eya",
+      "अपि हइसी गेलेया",
+      "api hisi geleya",
+      "सिलिब",
+      "silib",
+      "सड़सठ",
+      "सरसठ",
+      "सत्तर",
+      "sixty-seven",
+      "seventy",
+      "हिरण",
+      "deer"
+    ],
+    "m": "का, बिर रे अपि हइसी गेलेया सिलिब को मेनाःकोआ।",
+    "h": "नहीं, जंगल में सत्तर हिरण हैं।",
+    "e": "No, there are seventy deer in the forest.",
+    "note": "67 = api hisi eya (3×20+7), 70 = api hisi geleya (3×20+10); 'silib' = deer, 'bir' = forest."
+  },
+  {
+    "id": "cnt_09",
+    "category": "Advanced Counting (51-80) & Livestock",
+    "q": "उपुन हइसी उरिः को मेनाःकोआ?",
+    "qh": "क्या अस्सी गाएँ हैं?",
+    "qe": "Are there eighty cows?",
+    "k": [
+      "उपुन हइसी उरिः को मेनाःकोआ?",
+      "Upun hisi urih ko menah-koa?",
+      "क्या अस्सी गाएँ हैं?",
+      "Are there eighty cows?",
+      "उपुन हइसी",
+      "upun hisi",
+      "उरिः",
+      "urih",
+      "अस्सी",
+      "eighty",
+      "गाएँ",
+      "cows"
+    ],
+    "m": "हे, उपुन हइसी उरिः को मेनाःकोआ।",
+    "h": "हाँ, अस्सी गाएँ हैं।",
+    "e": "Yes, there are eighty cows.",
+    "note": "80 = upun hisi (4×20); 'urih' = cow."
+  },
+  {
+    "id": "pro_01",
+    "category": "Definite & Indefinite Pronoun Logic",
+    "q": "आम नमिन चउलि जोंम तनाम चि?",
+    "qh": "क्या तुम इतना चावल खा रहे हो?",
+    "qe": "Are you eating this much rice?",
+    "k": [
+      "आम नमिन चउलि जोंम तनाम चि?",
+      "Am namin chauli jom tanam chi?",
+      "क्या तुम इतना चावल खा रहे हो?",
+      "Are you eating this much rice?",
+      "नमिन",
+      "namin",
+      "इमिन",
+      "imin",
+      "चउलि",
+      "chauli",
+      "जोंम",
+      "jom",
+      "इतना",
+      "उतना",
+      "this much",
+      "that much",
+      "rice",
+      "eating"
+    ],
+    "m": "का, इञ इमिन चउलि जोंम तनाञ।",
+    "h": "नहीं, मैं उतना चावल खा रहा हूँ।",
+    "e": "No, I am eating that much rice.",
+    "note": "Definite quantity pronouns: 'namin' = this much, 'imin' = that much; 'jom' = eat."
+  },
+  {
+    "id": "pro_02",
+    "category": "Definite & Indefinite Pronoun Logic",
+    "q": "ओड़ाः रे जाँए मेनाःइः चि?",
+    "qh": "क्या घर में कोई है?",
+    "qe": "Is someone in the house?",
+    "k": [
+      "ओड़ाः रे जाँए मेनाःइः चि?",
+      "Odah re jaae menah-ih chi?",
+      "क्या घर में कोई है?",
+      "Is someone in the house?",
+      "ओड़ाः",
+      "odah",
+      "जाँए",
+      "jaae",
+      "जेतान",
+      "jetan",
+      "बानोः",
+      "banoh",
+      "कोई",
+      "कुछ नहीं",
+      "someone",
+      "no one",
+      "nothing",
+      "house"
+    ],
+    "m": "का, ओड़ाः रे जेतान बानोः।",
+    "h": "नहीं, घर में कोई/कुछ नहीं है।",
+    "e": "No, there is no one/nothing in the house.",
+    "note": "Indefinite pronouns: 'jaae' = someone (animate), 'jetan' = any/nothing."
+  },
+  {
+    "id": "v2_1",
+    "category": "Multilingual v2 · Greetings",
+    "q": "चिलिका मेना मेय ?",
+    "qh": "कैसे हो?",
+    "qe": "How are you?",
+    "k": [
+      "चिलिका मेना मेय",
+      "कैसे हो",
+      "How are you"
+    ],
+    "m": "सोबेन को बुगिन गेआ।",
+    "h": "सब अच्छे हैं।",
+    "e": "Everyone is fine.",
+    "note": "Mundari_Multilingual_v2"
+  },
+  {
+    "id": "v2_2",
+    "category": "Multilingual v2 · Household",
+    "q": "ओडा: कोपे पारचि जदा दाड?",
+    "qh": "घर की सफाई करते हो न?",
+    "qe": "You clean your house, right?",
+    "k": [
+      "ओडा: कोपे पारचि जदा दाड",
+      "घर की सफाई करते हो न",
+      "You clean your house, right"
+    ],
+    "m": "हे, ले सफा जदा ।",
+    "h": "हाँ, सफाई होती है।",
+    "e": "Yes, it is cleaned.",
+    "note": "Mundari_Multilingual_v2"
+  },
+  {
+    "id": "v2_3",
+    "category": "Multilingual v2 · Logistics",
+    "q": "मोटर कोता: रेपे दे: तना ?",
+    "qh": "गाड़ी कहाँ चढ़ते हो?",
+    "qe": "Where do you board the vehicle?",
+    "k": [
+      "मोटर कोता: रेपे दे: तना",
+      "गाड़ी कहाँ चढ़ते हो",
+      "Where do you board the vehicle"
+    ],
+    "m": "मोटर सरवादा रेले दे; तना।",
+    "h": "गाड़ी सरवादा में चढ़ते हैं।",
+    "e": "We board the vehicle at Sarwada.",
+    "note": "Mundari_Multilingual_v2"
+  },
+  {
+    "id": "v2_4",
+    "category": "Multilingual v2 · Culture",
+    "q": "आपे कोता: रेपे सुसुन तना?",
+    "qh": "आप लोग नाचते कहाँ हैं?",
+    "qe": "Where do you all dance?",
+    "k": [
+      "आपे कोता: रेपे सुसुन तना",
+      "आप लोग नाचते कहाँ हैं",
+      "Where do you all dance"
+    ],
+    "m": "जोजो बुटा आकाड़ा रे।",
+    "h": "इमली वृक्ष के नीचे अखाड़े में।",
+    "e": "Under the tamarind tree in the akhada.",
+    "note": "Mundari_Multilingual_v2"
+  },
+  {
+    "id": "m3",
+    "category": "Greetings and Introductions",
+    "k": [
+      "हिनिअ: लुतुम मंगरा तना",
+      "उसका",
+      "नाम",
+      "मंगरा",
+      "है।",
+      "name",
+      "mangra"
+    ],
+    "m": "हिनिअ: लुतुम मंगरा तना:।",
+    "h": "उसका नाम मंगरा है।",
+    "e": "His/her name is Mangra.",
+    "note": "Greetings and Introductions"
+  },
+  {
+    "id": "m4",
+    "category": "Greetings and Introductions",
+    "k": [
+      "तोबे, मार जोहार",
+      "आपको",
+      "प्रणाम।",
+      "alright",
+      "greetings"
+    ],
+    "m": "तोबे, मार जोहार।",
+    "h": "अच्छा, आपको प्रणाम।",
+    "e": "Alright, greetings to you.",
+    "note": "Greetings and Introductions"
+  },
+  {
+    "id": "m5",
+    "category": "Greetings and Introductions",
+    "k": [
+      "जोहार हाले",
+      "नमस्ते",
+      "दोस्त",
+      "greetings",
+      "friend"
+    ],
+    "m": "जोहार हाले !",
+    "h": "नमस्ते दोस्त!",
+    "e": "Greetings friend!",
+    "note": "Greetings and Introductions"
+  },
+  {
+    "id": "m7",
+    "category": "Greetings and Introductions",
+    "k": [
+      "हेड़ा जेकेदले जागर जना",
+      "देर",
+      "हमारी",
+      "बात",
+      "हुई।",
+      "talked",
+      "long",
+      "time"
+    ],
+    "m": "हेड़ा जेकेदले जागर जना।",
+    "h": "देर तक हमारी बात हुई।",
+    "e": "We talked for a long time.",
+    "note": "Greetings and Introductions"
+  },
+  {
+    "id": "m8",
+    "category": "Greetings and Introductions",
+    "k": [
+      "तोबे, मार जोहार",
+      "प्रणाम।",
+      "okay",
+      "greetings"
+    ],
+    "m": "तोबे, मार जोहार।",
+    "h": "अच्छा आप को प्रणाम।",
+    "e": "Okay, greetings to you.",
+    "note": "Greetings and Introductions"
+  },
+  {
+    "id": "m13",
+    "category": "Family and Household",
+    "k": [
+      "ओड़ा: रे सोबेन को बुगिन गेआचि",
+      "अच्छे",
+      "everyone",
+      "fine",
+      "home"
+    ],
+    "m": "ओड़ा: रे सोबेन को बुगिन गेआचि ?",
+    "h": "घर में सब अच्छे हैं न?",
+    "e": "Is everyone fine at home?",
+    "note": "Family and Household"
+  },
+  {
+    "id": "m22",
+    "category": "Food and Water",
+    "k": [
+      "आम मांडी जोम केदाम",
+      "तुमने",
+      "आपने",
+      "खाना",
+      "खाया",
+      "food"
+    ],
+    "m": "आम मांडी जोम केदाम ?",
+    "h": "क्या तुमने/आपने खाना खाया?",
+    "e": "Did you have the food?",
+    "note": "Food and Water"
+  },
+  {
+    "id": "m23",
+    "category": "Food and Water",
+    "k": [
+      "आबेन मांडी बेन जोम केदा",
+      "दोनों",
+      "खाना",
+      "खाया",
+      "two",
+      "had",
+      "food"
+    ],
+    "m": "आबेन मांडी बेन जोम केदा ?",
+    "h": "क्या तुम/आप दोनों ने खाना खाया ?",
+    "e": "You two had the food?",
+    "note": "Food and Water"
+  },
+  {
+    "id": "m24",
+    "category": "Food and Water",
+    "k": [
+      "आपे मांडी पे जोम केदा",
+      "लोगो",
+      "खाना",
+      "खाया",
+      "food"
+    ],
+    "m": "आपे मांडी पे जोम केदा ?",
+    "h": "क्या तुम/आप लोगो ने खाना खाया?",
+    "e": "Did you all have the food?",
+    "note": "Food and Water"
+  },
+  {
+    "id": "m25",
+    "category": "Food and Water",
+    "k": [
+      "बारान सांज जोम नमो: तना",
+      "दोनों",
+      "समय",
+      "खाना",
+      "मिलता",
+      "food",
+      "times"
+    ],
+    "m": "बारान सांज जोम नमो: तना ?",
+    "h": "दोनों समय खाना मिलता है ?",
+    "e": "Do you get food at both the times?",
+    "note": "Food and Water"
+  },
+  {
+    "id": "m28",
+    "category": "Village Geography and Distance",
+    "k": [
+      "हातु रे चिमिनाम होड़ोको मेना: कोआ",
+      "गाँव",
+      "कितनी",
+      "जनसंख्या",
+      "population",
+      "village"
+    ],
+    "m": "हातु रे चिमिनाम होड़ोको मेना: कोआ?",
+    "h": "गाँव की कितनी जनसंख्या है?",
+    "e": "What is the population of the village?",
+    "note": "Village Geography and Distance"
+  },
+  {
+    "id": "m29",
+    "category": "Village Geography and Distance",
+    "k": [
+      "आमा: जिला रेआ: चिकान लुतुम तना:",
+      "अपने",
+      "जिला",
+      "नाम",
+      "name",
+      "district"
+    ],
+    "m": "आमा: जिला रेआ: चिकान लुतुम तना: ?",
+    "h": "अपने जिला का क्या नाम है ?",
+    "e": "What is the name of your district?",
+    "note": "Village Geography and Distance"
+  },
+  {
+    "id": "m30",
+    "category": "Village Geography and Distance",
+    "k": [
+      "थाना नेता: आते चिमिनाङ सांगिना",
+      "थाना",
+      "यहाँ",
+      "कितनी",
+      "दूर",
+      "far",
+      "police",
+      "station"
+    ],
+    "m": "थाना नेता: आते चिमिनाङ सांगिना ?",
+    "h": "थाना यहाँ से कितनी दूर है?",
+    "e": "How far is the police station from here?",
+    "note": "Village Geography and Distance"
+  },
+  {
+    "id": "m51",
+    "category": "General Actions and Skills",
+    "k": [
+      "काम हाबा जाना, बुगिन गे",
+      "काम",
+      "गया",
+      "job",
+      "done",
+      "good"
+    ],
+    "m": "काम हाबा जाना, बुगिन गे ।",
+    "h": "काम हो गया, बहुत अच्छा ।",
+    "e": "The job is done, very good.",
+    "note": "General Actions and Skills"
+  },
+  {
+    "id": "m52",
+    "category": "General Actions and Skills",
+    "k": [
+      "तोबे, ना दोञ सेनो: तना",
+      "चलता",
+      "हूँ।",
+      "okay",
+      "leave"
+    ],
+    "m": "तोबे, ना दोञ सेनो: तना ।",
+    "h": "अच्छा अब मैं चलता हूँ।",
+    "e": "Okay, I'll leave now.",
+    "note": "General Actions and Skills"
+  },
+  {
+    "id": "m53",
+    "category": "General Actions and Skills",
+    "k": [
+      "आम मुंडा जागर कारिएँ",
+      "मुण्डा",
+      "भाषा",
+      "मुंडारी",
+      "बातें",
+      "know",
+      "speak",
+      "mundari"
+    ],
+    "m": "आम मुंडा जागर कारिएँ ?",
+    "h": "क्या आप मुण्डा भाषा (मुंडारी) में बातें करना जानते हैं/हो?",
+    "e": "Do you know to speak Mundari?",
+    "note": "General Actions and Skills"
+  },
+  {
+    "id": "gb_01",
+    "category": "Hasada Grammar Book",
+    "q": "मैं राँची में हूँ।",
+    "qh": "मैं राँची में हूँ।",
+    "qe": "I am in Ranchi.",
+    "k": [
+      "मैं राँची में हूँ",
+      "main ranchi mein hoon",
+      "i am in ranchi",
+      "अइञ् राँची रे मेनअःइञ्अ"
+    ],
+    "m": "अइञ् राँची रे मेनअःइञ्अ।",
+    "h": "मैं राँची में हूँ।",
+    "e": "I am in Ranchi.",
+    "note": "Animate existential मेनअः + 1SG"
+  },
+  {
+    "id": "gb_02",
+    "category": "Hasada Grammar Book",
+    "q": "टोकरी में आम है।",
+    "qh": "टोकरी में आम है।",
+    "qe": "There are mangoes in the basket.",
+    "k": [
+      "टोकरी में आम है",
+      "tokri mein aam hai",
+      "mangoes in the basket",
+      "डालि रे उलि मेनअः"
+    ],
+    "m": "डालि रे उलि मेनअः।",
+    "h": "टोकरी में आम है।",
+    "e": "There are mangoes in the basket.",
+    "note": "Inanimate existential मेनअः"
+  },
+  {
+    "id": "gb_03",
+    "category": "Hasada Grammar Book",
+    "q": "मेरे पास पैसे नहीं हैं।",
+    "qh": "मेरे पास पैसे नहीं हैं।",
+    "qe": "I do not have money.",
+    "k": [
+      "मेरे पास पैसे नहीं हैं",
+      "mere paas paise nahi hain",
+      "do not have money",
+      "टका बनोःअ"
+    ],
+    "m": "अइञ् तअः रे टका बनोःअ।",
+    "h": "मेरे पास पैसे नहीं हैं।",
+    "e": "I do not have money.",
+    "note": "Inanimate negation बनोःअ"
+  },
+  {
+    "id": "gb_04",
+    "category": "Hasada Grammar Book",
+    "q": "घर में कोई नहीं है।",
+    "qh": "घर में कोई नहीं है।",
+    "qe": "Nobody is at home.",
+    "k": [
+      "घर में कोई नहीं है",
+      "ghar mein koi nahi hai",
+      "nobody is at home",
+      "ओड़अः रे जेताए बङकोअ"
+    ],
+    "m": "ओड़अः रे जेताए बङकोअ।",
+    "h": "घर में कोई नहीं है।",
+    "e": "Nobody is at home.",
+    "note": "Animate negation बङ + PL कोअ"
+  },
+  {
+    "id": "gb_05",
+    "category": "Hasada Grammar Book",
+    "q": "यह चावल है।",
+    "qh": "यह चावल है।",
+    "qe": "This is rice.",
+    "k": [
+      "यह चावल है",
+      "yeh chawal hai",
+      "this is rice",
+      "नेअ चउलि तनअः"
+    ],
+    "m": "नेअ चउलि तनअः।",
+    "h": "यह चावल है।",
+    "e": "This is rice.",
+    "note": "Inanimate equative तनअः"
+  },
+  {
+    "id": "gb_06",
+    "category": "Hasada Grammar Book",
+    "q": "वह मुंडा है।",
+    "qh": "वह मुंडा है।",
+    "qe": "He/She is a Munda.",
+    "k": [
+      "वह मुंडा है",
+      "woh munda hai",
+      "is a munda",
+      "इनिः मुंडा तनिः"
+    ],
+    "m": "इनिः मुंडा तनिः।",
+    "h": "वह मुंडा है।",
+    "e": "He/She is a Munda.",
+    "note": "Animate equative तनिः"
+  },
+  {
+    "id": "gb_07",
+    "category": "Hasada Grammar Book",
+    "q": "खाना पक गया।",
+    "qh": "खाना पक गया।",
+    "qe": "The food is cooked.",
+    "k": [
+      "खाना पक गया",
+      "khana pak gaya",
+      "food is cooked",
+      "मंडि इसिन जना"
+    ],
+    "m": "मंडि इसिन जना।",
+    "h": "खाना पक गया।",
+    "e": "The food is cooked.",
+    "note": "Hasada past जना (not Naguri यना)"
+  },
+  {
+    "id": "gb_08",
+    "category": "Hasada Grammar Book",
+    "q": "सुगि पानी ला रही है।",
+    "qh": "सुगि पानी ला रही है।",
+    "qe": "Sugi is bringing water.",
+    "k": [
+      "सुगि पानी ला रही है",
+      "sugi paani laa rahi hai",
+      "bringing water",
+      "सुगि दअःए आउतना"
+    ],
+    "m": "सुगि दअःए आउतना।",
+    "h": "सुगि पानी ला रही है।",
+    "e": "Sugi is bringing water.",
+    "note": "SOV + pre-verbal 3SG clitic ए"
+  },
+  {
+    "id": "gb_09",
+    "category": "Hasada Grammar Book",
+    "q": "तुम अभी आओ।",
+    "qh": "तुम अभी आओ।",
+    "qe": "Come right now.",
+    "k": [
+      "तुम अभी आओ",
+      "tum abhi aao",
+      "come right now",
+      "नाअःगे हिजुःमे"
+    ],
+    "m": "नाअःगे हिजुःमे।",
+    "h": "तुम अभी आओ।",
+    "e": "Come right now.",
+    "note": "Imperative 2SG -मे"
+  },
+  {
+    "id": "gb_10",
+    "category": "Hasada Grammar Book",
+    "q": "वह कल जाएगा।",
+    "qh": "वह कल जाएगा।",
+    "qe": "He/She will go tomorrow.",
+    "k": [
+      "वह कल जाएगा",
+      "woh kal jaayega",
+      "will go tomorrow",
+      "गपाएः सेनोःअ"
+    ],
+    "m": "गपाएः सेनोःअ।",
+    "h": "वह कल जाएगा।",
+    "e": "He/She will go tomorrow.",
+    "note": "Simple future गपामन बेड़ा"
+  },
+  {
+    "id": "gb_11",
+    "category": "Hasada Grammar Book",
+    "q": "क्या तुम्हारी माँ काम करती है?",
+    "qh": "क्या तुम्हारी माँ काम करती है?",
+    "qe": "Does your mother work?",
+    "k": [
+      "क्या तुम्हारी माँ काम करती है",
+      "tumhari maa kaam karti hai",
+      "does your mother work",
+      "एंगम कमि तनाएः चि"
+    ],
+    "m": "एंगम कमि तनाएः चि?",
+    "h": "क्या तुम्हारी माँ काम करती है?",
+    "e": "Does your mother work?",
+    "note": "Yes/no question marker चि"
+  },
+  {
+    "id": "gb_12",
+    "category": "Hasada Grammar Book",
+    "q": "वह बाजार नहीं जाएगा।",
+    "qh": "वह बाजार नहीं जाएगा।",
+    "qe": "He/She will not go to the market.",
+    "k": [
+      "वह बाजार नहीं जाएगा",
+      "woh bazaar nahi jaayega",
+      "will not go to the market",
+      "पीटि काए सेना"
+    ],
+    "m": "पीटि काए सेना।",
+    "h": "वह बाजार नहीं जाएगा।",
+    "e": "He/She will not go to the market.",
+    "note": "Negation का + 3SG clitic ए"
+  },
+  {
+    "id": "gb_13",
+    "category": "Hasada Grammar Book",
+    "q": "कौन इधर आ रहा है?",
+    "qh": "कौन इधर आ रहा है?",
+    "qe": "Who is coming this way?",
+    "k": [
+      "कौन इधर आ रहा है",
+      "kaun idhar aa raha hai",
+      "who is coming",
+      "ओकोए नेते हिजुः तना"
+    ],
+    "m": "ओकोए नेते हिजुः तना?",
+    "h": "कौन इधर आ रहा है?",
+    "e": "Who is coming this way?",
+    "note": "Animate interrogative ओकोए"
+  },
+  {
+    "id": "gb_14",
+    "category": "Hasada Grammar Book",
+    "q": "वह क्या माँग रहा है?",
+    "qh": "वह क्या माँग रहा है?",
+    "qe": "What is he/she asking for?",
+    "k": [
+      "वह क्या माँग रहा है",
+      "woh kya maang raha hai",
+      "what is he asking for",
+      "चनअःए नमतना"
+    ],
+    "m": "चनअःए नमतना?",
+    "h": "वह क्या माँग रहा है?",
+    "e": "What is he/she asking for?",
+    "note": "Inanimate interrogative चनअः"
+  },
+  {
+    "id": "gb_15",
+    "category": "Hasada Grammar Book",
+    "q": "कोई बात नहीं है।",
+    "qh": "कोई बात नहीं है।",
+    "qe": "No problem / never mind.",
+    "k": [
+      "कोई बात नहीं है",
+      "koi baat nahi hai",
+      "no problem",
+      "never mind",
+      "जेतन कजि बनोःअ"
+    ],
+    "m": "जेतन कजि बनोःअ।",
+    "h": "कोई बात नहीं है।",
+    "e": "No problem / never mind.",
+    "note": "Inanimate indefinite जेतन + बनोःअ"
+  },
+  {
+    "id": "gb_16",
+    "category": "Hasada Grammar Book",
+    "q": "मुझे निश्चित रूप से रुपया मिलेगा।",
+    "qh": "मुझे निश्चित रूप से रुपया मिलेगा।",
+    "qe": "I will definitely get the money.",
+    "k": [
+      "मुझे निश्चित रूप से रुपया मिलेगा",
+      "mujhe pakka rupaya milega",
+      "definitely get the money",
+      "टकाइञ् नमेअ बद्कम"
+    ],
+    "m": "टकाइञ् नमेअ बद्कम।",
+    "h": "मुझे निश्चित रूप से रुपया मिलेगा।",
+    "e": "I will definitely get the money.",
+    "note": "Certainty marker बद्कम"
+  },
+  {
+    "id": "gb_17",
+    "category": "Idioms & Proverbs",
+    "k": [
+      "कजि मनतिङ",
+      "हुकुम मानना",
+      "बात सुनना",
+      "obey",
+      "listen"
+    ],
+    "m": "कजि मनतिङ।",
+    "h": "बात या हुकुम मानना।",
+    "e": "To obey / listen to someone.",
+    "note": "Idiom (जोनोका कजि)"
+  },
+  {
+    "id": "gb_18",
+    "category": "Idioms & Proverbs",
+    "k": [
+      "कटा सब्",
+      "माफी माँगना",
+      "क्षमा माँगना",
+      "apologize",
+      "sorry"
+    ],
+    "m": "गुनाकद होड़ो गे कटा को सबेअ।",
+    "h": "गुनाह करने वाला व्यक्ति माफी माँगता है।",
+    "e": "The one who erred asks forgiveness.",
+    "note": "Idiom: कटा सब् = apologize"
+  },
+  {
+    "id": "gb_19",
+    "category": "Idioms & Proverbs",
+    "k": [
+      "ती रे हिजुः",
+      "मिलना",
+      "हाथ लगना",
+      "receive"
+    ],
+    "m": "ती रे हिजुःअ।",
+    "h": "हाथ में आना / प्राप्त होना।",
+    "e": "To receive / obtain.",
+    "note": "Idiom (जोनोका कजि)"
+  },
+  {
+    "id": "gb_20",
+    "category": "Idioms & Proverbs",
+    "k": [
+      "जी केटेः",
+      "साहसी",
+      "हिम्मती",
+      "brave",
+      "courageous"
+    ],
+    "m": "जी केटेः।",
+    "h": "साहसी / मजबूत दिल वाला।",
+    "e": "Brave / strong-hearted.",
+    "note": "Idiom (जोनोका कजि)"
+  },
+  {
+    "id": "gb_21",
+    "category": "Idioms & Proverbs",
+    "k": [
+      "सेंड़ा अद्",
+      "बुद्धि खोना",
+      "lose sense"
+    ],
+    "m": "सोंकोटो रे सेंड़ा गे अदोःअ।",
+    "h": "संकट में बुद्धि खो जाती है।",
+    "e": "One loses sense in a crisis.",
+    "note": "Idiom: सेंड़ा अद्"
+  },
+  {
+    "id": "gb_22",
+    "category": "Idioms & Proverbs",
+    "k": [
+      "बितर मोनते",
+      "खुश मन से",
+      "willingly",
+      "gladly"
+    ],
+    "m": "बितर मोनते जगर।",
+    "h": "खुश मन से बात करना।",
+    "e": "Speaking willingly / warmly.",
+    "note": "Idiom (जोनोका कजि)"
+  },
+  {
+    "id": "gb_23",
+    "category": "Idioms & Proverbs",
+    "k": [
+      "कजि रबल तना",
+      "उपदेश",
+      "easier said than done"
+    ],
+    "m": "कजि रबल तना, कमि दो का।",
+    "h": "उपदेश देना आसान है, काम करना नहीं।",
+    "e": "Easier said than done.",
+    "note": "Proverb (जुगुतु)"
+  },
+  {
+    "id": "gb_24",
+    "category": "Idioms & Proverbs",
+    "k": [
+      "रेंगेःगे सिबिला",
+      "भूख",
+      "hunger",
+      "sauce"
+    ],
+    "m": "रेंगेःगे सिबिला।",
+    "h": "भूख में सब कुछ स्वादिष्ट लगता है।",
+    "e": "Hunger is the best sauce.",
+    "note": "Proverb (जुगुतु)"
+  },
+  {
+    "id": "gb_25",
+    "category": "Idioms & Proverbs",
+    "k": [
+      "चिल्का गुरु एनका चेला",
+      "गुरु",
+      "चेला",
+      "teacher",
+      "student"
+    ],
+    "m": "चिल्का गुरु एनका चेला।",
+    "h": "जैसा गुरु वैसा चेला।",
+    "e": "Like teacher, like student.",
+    "note": "Proverb (जुगुतु)"
+  },
+  {
+    "id": "gb_26",
+    "category": "Idioms & Proverbs",
+    "k": [
+      "सेताओ कुला गे",
+      "घर द्वार",
+      "home turf"
+    ],
+    "m": "अपनअः रचा दुअर रे सेताओ कुला गे।",
+    "h": "अपने घर-द्वार पर कुत्ता भी बाघ होता है।",
+    "e": "Everyone is bold on their own home turf.",
+    "note": "Proverb (जुगुतु)"
+  },
+  {
+    "id": "gb_27",
+    "category": "Idioms & Proverbs",
+    "k": [
+      "मुंडाकोअः कजि",
+      "गड़ा गितिल",
+      "promise",
+      "firm word"
+    ],
+    "m": "मुंडाकोअः कजि चि गड़ा गितिल रअः दअः।",
+    "h": "मुंडा की बात पक्की होती है।",
+    "e": "A Munda's word is as firm as a riverbed.",
+    "note": "Proverb (जुगुतु)"
+  },
+  {
+    "id": "gb_28",
+    "category": "Idioms & Proverbs",
+    "k": [
+      "मियद् तीते बरिया डाउ",
+      "एक साथ दो काम",
+      "two things at once"
+    ],
+    "m": "मियद् तीते बरिया डाउ हलङ।",
+    "h": "एक साथ दो कामों में हाथ लगाना।",
+    "e": "Trying to do two things at once.",
+    "note": "Proverb (जुगुतु)"
+  },
+  {
+    "id": "gb_29",
+    "category": "Idioms & Proverbs",
+    "k": [
+      "कमि रबल रेदो जोमो रबाला",
+      "मेहनत",
+      "काम",
+      "hard work"
+    ],
+    "m": "कमि रबल रेदो जोमो रबाला।",
+    "h": "काम करने से ही भोजन सरलता से मिलता है।",
+    "e": "When work is steady, food comes easily.",
+    "note": "Proverb (जुगुतु)"
+  },
+  {
+    "id": "gb_30",
+    "category": "Idioms & Proverbs",
+    "k": [
+      "हुड़िङ हके ते",
+      "छोटी कुल्हाड़ी",
+      "small axe"
+    ],
+    "m": "हुड़िङ हके ते सोबेनअः मगोःअ।",
+    "h": "छोटे लोग भी मिलकर सब काम कर सकते हैं।",
+    "e": "Even a small axe can cut everything.",
+    "note": "Proverb (जुगुतु)"
+  },
+  {
+    "id": "gb_31",
+    "category": "Hasada Grammar Book",
+    "q": "पेड़ से पत्ता गिर रहा है।",
+    "qh": "पेड़ से पत्ता गिर रहा है।",
+    "qe": "A leaf is falling from the tree.",
+    "k": [
+      "पेड़ से पत्ता गिर रहा है",
+      "ped se patta gir raha hai",
+      "leaf falling from tree",
+      "दारू आते सकम"
+    ],
+    "m": "दारू आते सकम उयुः तना।",
+    "h": "पेड़ से पत्ता गिर रहा है।",
+    "e": "A leaf is falling from the tree.",
+    "note": "Ablative case आते (अपद् गनलङ)"
+  },
+  {
+    "id": "gb_32",
+    "category": "Hasada Grammar Book",
+    "q": "वह चटाई पर बैठा है।",
+    "qh": "वह चटाई पर बैठा है।",
+    "qe": "He/She is sitting on the mat.",
+    "k": [
+      "वह चटाई पर बैठा है",
+      "chatai par baitha hai",
+      "sitting on the mat",
+      "पटि रेए दुबाकना"
+    ],
+    "m": "पटि रेए दुबाकना।",
+    "h": "वह चटाई पर बैठा है।",
+    "e": "He/She is sitting on the mat.",
+    "note": "Locative रे (separate) + Present Perfect"
+  },
+  {
+    "id": "gb_33",
+    "category": "Hasada Grammar Book",
+    "q": "बिरसा खाना खा रहा है।",
+    "qh": "बिरसा खाना खा रहा है।",
+    "qe": "Birsa is eating food.",
+    "k": [
+      "बिरसा खाना खा रहा है",
+      "birsa khana kha raha hai",
+      "birsa is eating",
+      "बिरसा मंडिए जोमतना"
+    ],
+    "m": "बिरसा मंडिए जोमतना।",
+    "h": "बिरसा खाना खा रहा है।",
+    "e": "Birsa is eating food.",
+    "note": "Nominative marker ए + Present Cont."
+  },
+  {
+    "id": "gb_34",
+    "category": "Hasada Grammar Book",
+    "q": "हाथ से भात खाते हैं।",
+    "qh": "हाथ से भात खाते हैं।",
+    "qe": "They eat rice with their hands.",
+    "k": [
+      "हाथ से भात खाते हैं",
+      "haath se bhaat khate hain",
+      "eat rice with hand",
+      "ती ते मंडि"
+    ],
+    "m": "ती ते मंडि को जोमेअ।",
+    "h": "हाथ से भात खाते हैं।",
+    "e": "They eat rice with their hands.",
+    "note": "Instrumental case ते (सनब् गनलङ)"
+  },
+  {
+    "id": "gb_35",
+    "category": "Hasada Grammar Book",
+    "q": "शायद गाड़ी छूट गई होगी।",
+    "qh": "शायद गाड़ी छूट गई होगी।",
+    "qe": "Maybe the vehicle has left.",
+    "k": [
+      "शायद गाड़ी छूट गई होगी",
+      "shayad gaadi chhoot gayi",
+      "maybe the vehicle has left",
+      "गड़ि सेनोः जना जाअः"
+    ],
+    "m": "गड़ि सेनोः जना जाअः।",
+    "h": "शायद गाड़ी छूट गई होगी।",
+    "e": "Maybe the vehicle has left.",
+    "note": "Doubt marker जाअः + Hasada जना"
+  },
+  {
+    "id": "gb_36",
+    "category": "Hasada Grammar Book",
+    "q": "सोमा एक अच्छा लड़का है।",
+    "qh": "सोमा एक अच्छा लड़का है।",
+    "qe": "Soma is a good boy.",
+    "k": [
+      "सोमा एक अच्छा लड़का है",
+      "soma accha ladka hai",
+      "soma is a good boy",
+      "बुगिन होन तनिः"
+    ],
+    "m": "सोमा मियद् बुगिन होन तनिः।",
+    "h": "सोमा एक अच्छा लड़का है।",
+    "e": "Soma is a good boy.",
+    "note": "Adjective बुगिन + Animate तनिः"
+  }
+];
+
+const STARTERS = [
+  "आमअ: लुतुम चिना: तना ?",
+  "चिलिका मेना मेय ?",
+  "अस्पताल हातु रे मेना: चि बानो: ?",
+  "मोटर कोता: रेपे दे: तना ?",
+  "जपा: नाड़े: रे जान पीटि मेना ?",
+  "अइञ् ओकोए तनिञ् ?",
+  "Translate “quantum computer” to Mundari"
+];
+
+const STORAGE_KEY = "mundari_chatbot_lab_v13";
+const PREV_STORAGE_KEY = "mundari_chatbot_lab_v12";
+const $ = id => document.getElementById(id);
+
+let state = {
+  rules: JSON.parse(JSON.stringify(DEFAULT_RULES)),
+  mode: "rule",
+  provider: "demo",
+  showTr: true,
+  turns: [],
+  busy: false,
+  autoSpeak: true,
+  autoSendVoice: true,
+  ttsText: "mundari",
+  ttsRate: 0.95,
+  ttsVoiceURI: "",
+  recLang: "hi-IN",
+  dark: false
+};
+
+let recognition = null;
+let listening = false;
+let toastTimer = null;
+let modalCallback = null;
+
+function loadSaved() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const prevRaw = !raw ? localStorage.getItem(PREV_STORAGE_KEY) : null;
+    if (!raw && !prevRaw) {
+      if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) state.dark = true;
+      return;
+    }
+    const d = JSON.parse(raw || prevRaw);
+    if (raw && Array.isArray(d.rules) && d.rules.length) state.rules = d.rules;
+    if (typeof d.dark === "boolean") state.dark = d.dark;
+    if (typeof d.showTr === "boolean") state.showTr = d.showTr;
+    if (typeof d.autoSpeak === "boolean") state.autoSpeak = d.autoSpeak;
+    if (typeof d.autoSendVoice === "boolean") state.autoSendVoice = d.autoSendVoice;
+    if (d.ttsText) state.ttsText = d.ttsText;
+    if (typeof d.ttsRate === "number") state.ttsRate = d.ttsRate;
+    if (d.ttsVoiceURI) state.ttsVoiceURI = d.ttsVoiceURI;
+    if (d.recLang) state.recLang = d.recLang;
+    if (d.provider) state.provider = d.provider;
+    if (d.sys) $("sys").value = d.sys;
+    if (d.geminiKey) $("inpGeminiKey").value = d.geminiKey;
+    if (d.geminiModel) $("inpGeminiModel").value = d.geminiModel;
+    if (d.hfUrl) $("inpHfUrl").value = d.hfUrl;
+    if (d.hfToken) $("inpHfToken").value = d.hfToken;
+    if (d.customUrl) $("inpCustomUrl").value = d.customUrl;
+    if (d.customKey) $("inpCustomKey").value = d.customKey;
+    if (d.customModel) $("inpCustomModel").value = d.customModel;
+  } catch (e) {}
+}
+
+function savePrefs() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      rules: state.rules,
+      dark: state.dark,
+      showTr: state.showTr,
+      autoSpeak: state.autoSpeak,
+      autoSendVoice: state.autoSendVoice,
+      ttsText: state.ttsText,
+      ttsRate: state.ttsRate,
+      ttsVoiceURI: state.ttsVoiceURI,
+      recLang: state.recLang,
+      provider: state.provider,
+      sys: $("sys").value,
+      geminiKey: $("inpGeminiKey").value.trim(),
+      geminiModel: $("inpGeminiModel").value.trim(),
+      hfUrl: $("inpHfUrl").value.trim(),
+      hfToken: $("inpHfToken").value.trim(),
+      customUrl: $("inpCustomUrl").value.trim(),
+      customKey: $("inpCustomKey").value.trim(),
+      customModel: $("inpCustomModel").value.trim()
+    }));
+  } catch (e) {}
+}
+
+function toast(msg) {
+  $("toastMsg").textContent = msg;
+  const el = $("toast");
+  el.classList.remove("opacity-0");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add("opacity-0"), 2400);
+}
+
+function openConfirm(title, body, onOk) {
+  $("modalTitle").textContent = title;
+  $("modalBody").textContent = body;
+  modalCallback = onOk;
+  $("modalBackdrop").classList.remove("hidden");
+  $("modalBackdrop").classList.add("flex");
+}
+function closeConfirm() {
+  $("modalBackdrop").classList.add("hidden");
+  $("modalBackdrop").classList.remove("flex");
+  modalCallback = null;
+}
+
+function copyText(text, label = "Copied") {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => toast(label)).catch(() => fallbackCopy(text, label));
+  } else {
+    fallbackCopy(text, label);
+  }
+}
+function fallbackCopy(text, label) {
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+    toast(label);
+  } catch (e) {
+    toast("Copy failed");
+  }
+}
+
+// Theme
+function applyTheme() {
+  document.documentElement.classList.toggle("dark", state.dark);
+}
+
+// Tabs
+function setTab(tab) {
+  ["chat", "live", "phrasebook", "grammar", "settings"].forEach(t => {
+    const el = $("tab-" + t);
+    if (t === tab) {
+      el.classList.remove("hidden");
+      if (t === "phrasebook" || t === "live" || t === "grammar") el.classList.add("flex");
+    } else {
+      el.classList.add("hidden");
+      if (t === "phrasebook" || t === "live" || t === "grammar") el.classList.remove("flex");
+    }
+  });
+  document.querySelectorAll(".tab-btn").forEach(b => {
+    const active = b.dataset.tab === tab;
+    b.className = "tab-btn py-2.5 text-xs sm:text-sm font-medium border-b-2 transition whitespace-nowrap " +
+      (active
+        ? "border-neutral-900 text-neutral-900 dark:border-amber-500 dark:text-white"
+        : "border-transparent text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200");
+  });
+}
+
+// Mode
+function setMode(m) {
+  state.mode = m;
+  const activeCls = "px-2.5 py-1 rounded-md text-xs font-medium transition bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white shadow-xs";
+  const idleCls = "px-2.5 py-1 rounded-md text-xs font-medium transition text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white";
+  $("bRule").className = m === "rule" ? activeCls : idleCls;
+  $("bLlm").className = m === "llm" ? activeCls : idleCls;
+  updateBanner();
+  renderPayload();
+}
+
+function updateBanner() {
+  if (state.mode === "rule") {
+    $("bannerText").textContent = "Rule-based: matches keywords directly from your verified phrasebook.";
+    $("providerPill").textContent = state.rules.length + " rules";
+  } else {
+    const labels = { demo: "Grounded Sim", gemini: "Gemini Brain", hf: "HF Mundari", custom: "Custom LLM" };
+    $("bannerText").textContent = "Grounded AI: checks the phrasebook guardrails and flags unverified Mundari.";
+    $("providerPill").textContent = labels[state.provider] || "AI";
+  }
+}
+
+// Devanagari -> Hinglish (Romanized) transliterator for input matching & output display
+const DEVA_CONS = {
+  "क":"k","ख":"kh","ग":"g","घ":"gh","ङ":"ng",
+  "च":"ch","छ":"chh","ज":"j","झ":"jh","ञ":"ny",
+  "ट":"t","ठ":"th","ड":"d","ढ":"dh","ण":"n",
+  "त":"t","थ":"th","द":"d","ध":"dh","न":"n",
+  "प":"p","फ":"ph","ब":"b","भ":"bh","म":"m",
+  "य":"y","र":"r","ल":"l","व":"v","श":"sh","ष":"sh","स":"s","ह":"h",
+  "ड़":"r","ढ़":"rh","ज़":"z","फ़":"f","क़":"q","ख़":"kh","ग़":"g"
+};
+const DEVA_VOW = {
+  "अ":"a","आ":"aa","इ":"i","ई":"ee","उ":"u","ऊ":"oo","ऋ":"ri",
+  "ए":"e","ऐ":"ai","ओ":"o","औ":"au","ऑ":"o","ऍ":"e"
+};
+const DEVA_MATRA = {
+  "ा":"a","ि":"i","ी":"i","ु":"u","ू":"u","ृ":"ri",
+  "े":"e","ै":"ai","ो":"o","ौ":"au","ॉ":"o","ॅ":"e"
+};
+function devaToHinglish(str) {
+  const input = String(str || "").replace(/\([^)]*\)/g, " ").replace(/[:;]/g, "");
+  let out = "";
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i];
+    const next = input[i + 1] || "";
+    if (DEVA_CONS[ch]) {
+      if (next === "़" && DEVA_CONS[ch + next]) {
+        const combo = DEVA_CONS[ch + next];
+        const after = input[i + 2] || "";
+        if (after === "्") { out += combo; i += 2; }
+        else if (DEVA_MATRA[after]) { out += combo + DEVA_MATRA[after]; i += 2; }
+        else { out += combo + ((after && after !== " " && !/[?।!,.-]/.test(after)) ? "a" : ""); i += 1; }
+      } else if (next === "्") {
+        out += DEVA_CONS[ch];
+        i++;
+      } else if (DEVA_MATRA[next]) {
+        out += DEVA_CONS[ch] + DEVA_MATRA[next];
+        i++;
+      } else {
+        const isEnd = !next || /[\s?।!,.;:]/.test(next);
+        out += DEVA_CONS[ch] + (isEnd ? "" : "a");
+      }
+    } else if (DEVA_VOW[ch]) {
+      out += DEVA_VOW[ch];
+    } else if (ch === "ं" || ch === "ँ") {
+      out += "n";
+    } else if (ch === "ः") {
+      out += "h";
+    } else if (ch === "।") {
+      out += ".";
+    } else if (ch === "्" || ch === "़") {
+      // skip standalone virama/nukta
+    } else {
+      out += ch;
+    }
+  }
+  return out.replace(/\s+/g, " ").trim();
+}
+
+function getEntryHinglish(r) {
+  const munHl = devaToHinglish(r.m);
+  const hiHl = r.h ? devaToHinglish(r.h) : "";
+  return { munHl, hiHl };
+}
+
+function getKeywordsWithHinglish(r) {
+  const out = [...(r.k || [])];
+  if (r.q) {
+    const qHl = devaToHinglish(r.q);
+    if (qHl) out.push(qHl);
+    if (r.qh) out.push(devaToHinglish(r.qh));
+  } else {
+    const mHl = devaToHinglish(r.m);
+    if (mHl) out.push(mHl);
+    if (r.h) out.push(devaToHinglish(r.h));
+  }
+  return out;
+}
+
+// Common Hinglish fuzzy aliases (normalized)
+const HINGLISH_SYNONYMS = {
+  "tumhara naam kya hai": "what is your name",
+  "aapka naam kya hai": "what is your name",
+  "aapka kya naam hai": "what is your name",
+  "tera naam kya hai": "what is your name",
+  "naam kya hai": "what is your name",
+  "kaise ho": "how are you",
+  "kaise hain": "how are you",
+  "kya haal hai": "how are you",
+  "main kaun hun": "who am i",
+  "main kaun hoon": "who am i",
+  "hum kaun hain": "who are we",
+  "woh kaun hai": "who is he/she",
+  "ve kaun hain": "who are they",
+  "ye kaun ladka hai": "who is this boy",
+  "woh kaun ladki hai": "who is that girl",
+  "pitaji ka naam kya hai": "what is your father's name",
+  "kitne bache hain": "how many children do you have",
+  "khana khaya": "did you have the food",
+  "kya tumne khana khaya": "did you have the food",
+  "kya aapne khana khaya": "did you have the food",
+  "paani kahan se peete ho": "where do you all drink water from",
+  "gaon ka rasta kaisa hai": "how is the village road",
+  "gaadi kahan chadhte ho": "where do you board the vehicle",
+  "gadi kahan chadhte ho": "where do you board the vehicle",
+  "kahan nachte ho": "where do you all dance",
+  "kahan nachte hain": "where do you all dance",
+  "shadi shuda ho": "are you married",
+  "hospital hai kya": "is there a hospital in the village or not",
+  "aspatal hai kya": "is there a hospital in the village or not",
+  "school hai kya": "is there any school or not",
+  "bazaar hai kya": "is there any market nearby",
+  "bazar hai kya": "is there any market nearby",
+  "ilaj kahan karate ho": "where do you get treatment"
+};
+
+
+// Hasada Mundari Orthography Normalizer (बनि सोनोतोः — Dr. Mansidh Barayud, 2017)
+function normalizeHasadaMundari(text) {
+  if (!text || typeof text !== "string") return "";
+  let out = text.normalize("NFC");
+  const wordRules = [
+    ["रेयः", "रेअः"],
+    ["रेयअः", "रेअः"],
+    ["अयअः", "अएअः"],
+    ["रेयो", "रेओ"],
+    ["गेया", "गेअ"],
+    ["आजाः", "अइञाः"],
+    ["आजा:", "अइञाः"],
+    ["अञाः", "अइञाः"],
+    ["बइयकना", "बइअकना"],
+    ["कजियकना", "कजिअकना"],
+    ["परोमयना", "परोमजना"],
+    ["सेनोःयना", "सेनोःजना"],
+    ["होरारे", "होरा रे"],
+    ["अमरे", "अम रे"],
+    ["मोचारे", "मोचा रे"],
+    ["मरंग", "मरङ"],
+    ["हुड़िंग", "हुड़िङ"],
+    ["दिरिंग", "दिरिङ"],
+    ["किरिंग", "किरिङ"],
+    ["मुण्डा", "मुंडा"],
+    ["ऋषि", "रिसि"]
+  ];
+  const B_START = "(^|[\\s।,?!'\"“”()\\[\\]-])";
+  const B_END = "(?=[\\s।,?!'\"“”()\\[\\]-]|$)";
+  for (const [from, to] of wordRules) {
+    out = out.replace(new RegExp(B_START + from + B_END, "g"), "$1" + to);
+  }
+  out = out.replace(/होड़ो\s+(किङ|किन|को)(?=[\s।,?!'\"“”()\[\]-]|$)/g, "होड़ो$1");
+  out = out.replace(/मेरोम\s+(किङ|किन|को)(?=[\s।,?!'\"“”()\[\]-]|$)/g, "मेरोम$1");
+  out = out.replace(/\s+।/g, "।");
+  return out;
+}
+
+const GRAMMAR_DATA = {
+  orthography: [
+    { rule: "Sibilants (श / ष / स)", std: "Use स only", ex: "सकम, सेन, सिम (never श or ष)" },
+    { rule: "Conjuncts & ऋ", std: "Avoid क्ष, त्र, ज्ञ; ऋ → रि", ex: "ऋषि → रिसि" },
+    { rule: "Diphthongs (ऐ / औ)", std: "अइ / अए and अउ / आउ", ex: "ऐरा → अएरा, औरि → अउरि, दौड़ि → दउड़ि" },
+    { rule: "Nasals (ङ / ण / न)", std: "ं inside word, keep final ङ (not ग्)", ex: "मुण्डा → मुंडा | मरङ, हुड़िङ, किरिङ" },
+    { rule: "Visarga / Glottal (ः)", std: "Keep final ः & possessive अः", ex: "उरिः, दअः | अइञाः, अमअः, अएअः" },
+    { rule: "Hasada vs Naguri", std: "जना (NOT यना); रेअः, रेओ, गेअ", ex: "सेनोःजना, परोमजना, अएअः" },
+    { rule: "Conjunctions", std: "आद् (and) vs अद् (lose); अर vs आर", ex: "अम आद् अइञ् | आर = food/diet" },
+    { rule: "Spacing Rules", std: "रे separate; -किङ/-को attached", ex: "होरा रे, अम रे | होड़ोकिङ, होड़ोको" },
+    { rule: "Loan vs Native Future", std: "वोःअ (Hindi loans) vs ओःअ (native)", ex: "घटवोःअ vs बइओःअ" }
+  ],
+  pronouns: [
+    { person: "1st (उत्तम)", sg: "अइञ् (I)", du: "अलङ (incl.) / अलिङ (excl.)", pl: "अबु (incl.) / अले (excl.)" },
+    { person: "2nd (मध्यम)", sg: "अम (you)", du: "अबेन / अबिन (you two)", pl: "अपे (you all)" },
+    { person: "3rd (अन्य)", sg: "अएः / इनिः (he/she)", du: "अकिङ / अकिन (they two)", pl: "अको (they all)" }
+  ],
+  animacy: [
+    { fn: "Exists (है)", inan: "मेनअः", anim: "मेनअः + pron (मेनअःइञ्अ)", ex: "डालि रे उलि मेनअः। / अइञ् राँची रे मेनअःइञ्अ।" },
+    { fn: "Does not exist", inan: "बनोः / बनोःअ", anim: "बङ / बङगअः + pron", ex: "टका बनोःअ। / ओड़अः रे जेताए बङकोअ।" },
+    { fn: "Identity (है)", inan: "तनअः", anim: "तनिः / तन + pron", ex: "नेअ चउलि तनअः। / इनिः मुंडा तनिः।" },
+    { fn: "Who / Which", inan: "ओकोअः / चनअः", anim: "ओकोनिः / ओकोए", ex: "चनअःए नमतना? / ओकोए नेते हिजुः तना?" },
+    { fn: "Someone / Something", inan: "जान / जेतन / जाँनअः", anim: "जाँए / जेताए", ex: "जेतन कजि बनोःअ। / जेताए बङगअःइअ।" },
+    { fn: "Past Perfect Aux", inan: "लअः", anim: "लिअ", ex: "Matched automatically by animacy" }
+  ],
+  cases: [
+    { name: "मूद् (कर्ता / Nom.)", marker: "ए / Ø", ex: "बिरसा मंडिए जोमतना।", mean: "Birsa is eating food." },
+    { name: "रिनिका (कर्म / Acc.)", marker: "को", ex: "मनिको लेनेआ।", mean: "They press mustard." },
+    { name: "सनब् (करण / Inst.)", marker: "ते", ex: "ती ते मंडि को जोमेअ।", mean: "They eat rice with hand." },
+    { name: "नङ (सम्प्रदान / Dat.)", marker: "नङ / नगेन / मेन्ते", ex: "होनको नङ जोमेअःए इदिजदा।", mean: "Taking sweets for children." },
+    { name: "अपद् (अपादान / Abl.)", marker: "आते / ते", ex: "दारू आते सकम उयुः तना।", mean: "Leaves are falling from the tree." },
+    { name: "आड़ा (अधिकरण / Loc.)", marker: "रे (separate)", ex: "पटि रेए दुबाकना।", mean: "Sitting on the mat." },
+    { name: "नाता (सम्बन्ध / Gen.)", marker: "अः / रअः / रेन", ex: "राजाअः बंगला / रातू रेन राजा", mean: "King’s bungalow / king of Ratu" },
+    { name: "केनेड़ा (सम्बोधन / Voc.)", marker: "हले / बइ / गो / ए / ओ", ex: "ए गोमके! कमि ओमा लेम।", mean: "Sir! Please give work." }
+  ],
+  tenses: [
+    { name: "Simple Present", pat: "V + जअःइ/जद् + Pron", ex: "लेल जअःइअइञ्।", mean: "I see." },
+    { name: "Present Continuous", pat: "V + तन + Pron", ex: "सेनोःतनाइञ्।", mean: "I am going." },
+    { name: "Present Perfect", pat: "V + अकना + Pron", ex: "दुबकनाइञ्।", mean: "I am seated." },
+    { name: "Simple Past", pat: "V + केदा + Pron / जना", ex: "लेल केदाइञ्। / मंडि इसिन जना।", mean: "I saw. / Food cooked." },
+    { name: "Past Continuous", pat: "V + तन + Pron + तइकेना", ex: "सेनोःतनेइञ् तइकेना।", mean: "I was going." },
+    { name: "Recent Past", pat: "V + अकदा/तदा + Pron", ex: "मंडीइञ् जोमकदा।", mean: "I have eaten." },
+    { name: "Past Perfect", pat: "V + केना/लअः/लिअ + Pron", ex: "सेनकेनाइञ्।", mean: "I had gone." },
+    { name: "Pluperfect", pat: "V + अकद् + Pron + तइकेना", ex: "जोमकदेइञ् तइकेना।", mean: "I had already eaten." },
+    { name: "Simple Future", pat: "V + (अ) + Pron", ex: "सेनोःअइञ्।", mean: "I will go." },
+    { name: "Probable Future", pat: "V + Pron + जाअः", ex: "नमेअइञ् जाअः।", mean: "Maybe I will get it." }
+  ],
+  idioms: [
+    { type: "Idiom", m: "कजि मनतिङ", mean: "बात / हुकुम मानना (obey / listen)" },
+    { type: "Idiom", m: "कटा सब्", mean: "क्षमा / माफी माँगना (apologize)" },
+    { type: "Idiom", m: "ती रे हिजुः", mean: "मिलना / हाथ लगना (receive)" },
+    { type: "Idiom", m: "जी केटेः", mean: "साहसी / हिम्मती (brave)" },
+    { type: "Idiom", m: "मोचा रे", mean: "ठीक जगह / सटीक बात (spot-on)" },
+    { type: "Idiom", m: "सेंड़ा अद्", mean: "बुद्धि खोना (lose one’s sense)" },
+    { type: "Idiom", m: "बितर मोनते", mean: "खुश मन से (willingly / gladly)" },
+    { type: "Idiom", m: "कजि बइ", mean: "बहाना बनाना (make excuses)" },
+    { type: "Idiom", m: "दअः लेका दुल", mean: "पैसा पानी की तरह बहाना (spend freely)" },
+    { type: "Idiom", m: "दिन कटव", mean: "समय बिताना (pass the time)" },
+    { type: "Idiom", m: "मुंडि नम", mean: "भेद / बुद्धि पाना (understand deeply)" },
+    { type: "Idiom", m: "हुड़िङ जीओः", mean: "उदास होना (feel sad / downhearted)" },
+    { type: "Proverb", m: "कजि रबल तना, कमि दो का।", mean: "उपदेश देना आसान है, काम करना नहीं।" },
+    { type: "Proverb", m: "रेंगेःगे सिबिला।", mean: "भूख में सब कुछ स्वादिष्ट लगता है।" },
+    { type: "Proverb", m: "चिल्का गुरु एनका चेला।", mean: "जैसा गुरु वैसा चेला।" },
+    { type: "Proverb", m: "अपनअः रचा दुअर रे सेताओ कुला गे।", mean: "अपने घर-द्वार पर कुत्ता भी बाघ होता है।" },
+    { type: "Proverb", m: "मुंडाकोअः कजि चि गड़ा गितिल रअः दअः।", mean: "मुंडा की बात पक्की होती है।" },
+    { type: "Proverb", m: "मियद् तीते बरिया डाउ हलङ।", mean: "एक साथ दो कामों में हाथ लगाना।" },
+    { type: "Proverb", m: "कमि रबल रेदो जोमो रबाला।", mean: "मेहनत करने से भोजन आसानी से मिलता है।" },
+    { type: "Proverb", m: "हुड़िङ हके ते सोबेनअः मगोःअ।", mean: "छोटे भी मिलकर बड़ा काम कर लेते हैं।" },
+    { type: "Proverb", m: "चिल्का राजा एनका परजा।", mean: "जैसा राजा वैसी प्रजा।" },
+    { type: "Proverb", m: "लाभ रे लाभ, हानि रे हानि।", mean: "लाभ-हानि जीवन के हिस्से हैं।" }
+  ],
+  vocab: [
+    { kind: "Root", m: "नयल", hi: "हल (plough)", extra: "मुनु टुङ" },
+    { kind: "Root", m: "बयर", hi: "रस्सी (rope)", extra: "मुनु टुङ" },
+    { kind: "Root", m: "सिम", hi: "मुर्गी (chicken)", extra: "मुनु टुङ" },
+    { kind: "Root", m: "उलि", hi: "आम (mango)", extra: "मुनु टुङ" },
+    { kind: "Root", m: "सेता", hi: "कुत्ता (dog)", extra: "मुनु टुङ" },
+    { kind: "Root", m: "उरिः", hi: "गाय / बैल (cattle)", extra: "मुनु टुङ" },
+    { kind: "Root", m: "मेद्", hi: "आँख (eye)", extra: "मुनु टुङ" },
+    { kind: "Root", m: "इतुसइ", hi: "पाठशाला (school)", extra: "नवा टुङ (new word)" },
+    { kind: "Root", m: "ससंकिर्", hi: "संस्कृति (culture)", extra: "नवा टुङ (new word)" },
+    { kind: "Root", m: "कपोंटअः", hi: "खिड़की (window)", extra: "नवा टुङ (new word)" },
+    { kind: "Root", m: "उदम", hi: "क्रिया (verb)", extra: "नवा टुङ (new word)" },
+    { kind: "Antonym", m: "अयर ↔ तयोम", hi: "आगे ↔ पीछे (front ↔ back)", extra: "उल्टा ओरोतो" },
+    { kind: "Antonym", m: "सिंगि ↔ निदा", hi: "दिन ↔ रात (day ↔ night)", extra: "उल्टा ओरोतो" },
+    { kind: "Antonym", m: "लोलो ↔ तुतुकुन / रड़ेः", hi: "गर्म ↔ ठंडा (hot ↔ cold)", extra: "उल्टा ओरोतो" },
+    { kind: "Antonym", m: "मरङ ↔ हुड़िङ", hi: "बड़ा ↔ छोटा (big ↔ small)", extra: "उल्टा ओरोतो" },
+    { kind: "Antonym", m: "बुगिन ↔ एद्‌का", hi: "अच्छा ↔ बुरा (good ↔ bad)", extra: "उल्टा ओरोतो" },
+    { kind: "Antonym", m: "तिसिङ ↔ गपा", hi: "आज ↔ कल (today ↔ tomorrow)", extra: "उल्टा ओरोतो" },
+    { kind: "Antonym", m: "किरिङ ↔ अकरिङ", hi: "खरीदना ↔ बेचना (buy ↔ sell)", extra: "उल्टा ओरोतो" },
+    { kind: "Antonym", m: "हेड़ेम ↔ जोजो", hi: "मीठा ↔ खट्टा (sweet ↔ sour)", extra: "उल्टा ओरोतो" },
+    { kind: "Antonym", m: "नड़ेः ↔ संगिन", hi: "निकट ↔ दूर (near ↔ far)", extra: "उल्टा ओरोतो" },
+    { kind: "Antonym", m: "बइ ↔ बगड़व", hi: "बनाना ↔ बिगाड़ना (make ↔ spoil)", extra: "उल्टा ओरोतो" },
+    { kind: "Antonym", m: "ओम ↔ असि", hi: "देना ↔ माँगना/लेना (give ↔ ask)", extra: "उल्टा ओरोतो" }
+  ]
+};
+
+const CONJ_VERBS = [
+  { id: "seno", stem: "सेनोः", tr: "सेन", label: "सेनोः (go / जाना)" },
+  { id: "jom", stem: "जोम", tr: "जोम", label: "जोम (eat / खाना)" },
+  { id: "nu", stem: "नु", tr: "नु", label: "नु (drink / पीना)" },
+  { id: "lel", stem: "लेल", tr: "लेल", label: "लेल (see / देखना)" },
+  { id: "ol", stem: "ओल", tr: "ओल", label: "ओल (write / लिखना)" },
+  { id: "kami", stem: "कमि", tr: "कमि", label: "कमि (work / काम करना)" },
+  { id: "dub", stem: "दुब", tr: "दुब", label: "दुब (sit / बैठना)" },
+  { id: "hiju", stem: "हिजुः", tr: "हिजुः", label: "हिजुः (come / आना)" }
+];
+
+const CONJ_TENSES = [
+  { id: "pres_cont", label: "Present Continuous (हलि ने मन)" },
+  { id: "past_simple", label: "Simple Past (सोंगड़ा होलामन)" },
+  { id: "pres_perf", label: "Present Perfect (होबाजन ने मन)" },
+  { id: "fut_simple", label: "Simple Future (सोंगड़ा गपामन)" },
+  { id: "fut_prob", label: "Probable Future (संदेह भविष्यत्)" },
+  { id: "neg_pres", label: "Negative (नकार वाचक)" }
+];
+
+const CONJ_PRONOUNS = [
+  { key: "1sg", person: "1SG · अइञ् (I)", suf: "इञ्" },
+  { key: "1du_i", person: "1DU incl. · अलङ (we two + you)", suf: "लङ" },
+  { key: "1du_e", person: "1DU excl. · अलिङ (we two − you)", suf: "लिङ" },
+  { key: "1pl_i", person: "1PL incl. · अबु (we all + you)", suf: "बु" },
+  { key: "1pl_e", person: "1PL excl. · अले (we all − you)", suf: "ले" },
+  { key: "2sg", person: "2SG · अम (you)", suf: "म" },
+  { key: "2du", person: "2DU · अबेन (you two)", suf: "बेन" },
+  { key: "2pl", person: "2PL · अपे (you all)", suf: "पे" },
+  { key: "3sg", person: "3SG · अएः (he/she)", suf: "ए" },
+  { key: "3du", person: "3DU · अकिङ (they two)", suf: "किङ" },
+  { key: "3pl", person: "3PL · अको (they all)", suf: "को" }
+];
+
+function conjugateForm(verb, tenseId, suf) {
+  const s = verb.stem;
+  if (tenseId === "pres_cont") return s + "तना" + suf + "।";
+  if (tenseId === "past_simple") {
+    return verb.id === "seno" || verb.id === "hiju"
+      ? s + "जना" + suf + "।"
+      : s + " केदा" + suf + "।";
+  }
+  if (tenseId === "pres_perf") return s + "अकना" + suf + "।";
+  if (tenseId === "fut_simple") return s + "अ" + suf + "।";
+  if (tenseId === "fut_prob") return s + "अ" + suf + " जाअः।";
+  if (tenseId === "neg_pres") return "का" + suf + " " + s + "अ।";
+  return s + "तना" + suf + "।";
+}
+
+const QUIZ_QUESTIONS = [
+  { q: "Which word means 'we two (including the listener)' in Hasada Mundari?", opts: ["अलिङ", "अलङ", "अले", "अबु"], ans: 1, exp: "अलङ = 1st dual inclusive (you and I). अलिङ = dual exclusive (me and someone else)." },
+  { q: "Which past-tense suffix is standard Hasada (NOT Naguri)?", opts: ["यना", "जना", "गया", "ला"], ans: 1, exp: "Hasada uses जना (सेनोःजना, मंडि इसिन जना). यना is Naguri." },
+  { q: "Choose the correct Hasada Devanagari spelling for 'big':", opts: ["मरंग", "मरङ", "मरन्ग", "मरग्"], ans: 1, exp: "Keep word-final ङ as ङ (मरङ, हुड़िङ, किरिङ) — never replace final ङ with ग्." },
+  { q: "Which verb correctly says 'I am in Ranchi' (animate)?", opts: ["अइञ् राँची रे मेनअः।", "अइञ् राँची रे मेनअःइञ्अ।", "अइञ् राँची रे बनोःअ।", "अइञ् राँची रे तनअः।"], ans: 1, exp: "Animate subjects require a pronoun suffix on मेनअः → मेनअःइञ्अ।" },
+  { q: "How do you say 'there is no money' (inanimate negation)?", opts: ["टका बङगअःइअ।", "टका बनोःअ।", "टका तनअः।", "टका काए।"], ans: 1, exp: "Use बनोः / बनोःअ for inanimate things; बङ / बङगअः is only for animate beings." },
+  { q: "Which particle turns a statement into a yes/no question?", opts: ["का", "चि", "जाअः", "बद्कम"], ans: 1, exp: "Place चि at the end (एंगम कमि तनाएः चि?). का = not, जाअः = maybe, बद्कम = definitely." },
+  { q: "Which spelling follows Dr. Mansidh Barayud's orthography for 'of' (inanimate)?", opts: ["रेयः", "रेयअः", "रेअः", "रेयो"], ans: 2, exp: "Use रेअः (not रेयः or रेयअः), and रेओ (not रेयो) for 'also/even'." },
+  { q: "Which spacing rule is correct for locative रे ('in/on') and plural -को?", opts: ["होरारे · होड़ो को", "होरा रे · होड़ोको", "होरारे · होड़ोको", "होरा रे · होड़ो को"], ans: 1, exp: "Write locative रे separately (होरा रे) and dual/plural suffixes (-किङ/-को) attached (होड़ोको)." },
+  { q: "What does the idiom 'कटा सब्' mean?", opts: ["Run away", "Apologize / ask forgiveness", "Cook food", "Buy a goat"], ans: 1, exp: "कटा सब् literally means 'hold the feet' → apologize / ask forgiveness." },
+  { q: "Which marker expresses doubt / 'maybe' in Mundari?", opts: ["जाअः", "बद्कम", "आते", "ते"], ans: 0, exp: "जाअः marks doubt/probability (गड़ि सेनोः जना जाअः। = Maybe the vehicle left)." }
+];
+
+let conjVerbId = "seno";
+let conjTenseId = "pres_cont";
+let vocabFilter = "";
+let quizIdx = 0;
+let quizScore = 0;
+let quizAnswered = false;
+
+let activeGrammarSec = "orthography";
+function renderGrammar(sec) {
+  if (sec) activeGrammarSec = sec;
+  document.querySelectorAll(".gsec-btn").forEach(b => {
+    const on = b.dataset.gsec === activeGrammarSec;
+    b.className = "gsec-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition border " +
+      (on
+        ? "bg-neutral-900 text-white border-neutral-900 dark:bg-amber-600 dark:border-amber-600"
+        : "bg-neutral-50 text-neutral-600 border-neutral-200 dark:bg-neutral-800/60 dark:text-neutral-300 dark:border-neutral-700 hover:border-neutral-400");
+  });
+  const box = $("grammarContent");
+  if (!box) return;
+  box.innerHTML = "";
+
+  const rows = GRAMMAR_DATA[activeGrammarSec] || [];
+  if (activeGrammarSec === "orthography") {
+    rows.forEach(item => {
+      const card = document.createElement("div");
+      card.className = "rounded-xl border border-neutral-200/80 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-800/30 p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5";
+      card.innerHTML = `<div><div class="text-xs font-semibold text-neutral-900 dark:text-white"></div><div class="devanagari text-xs text-amber-700 dark:text-amber-400"></div></div><div class="devanagari text-xs text-neutral-600 dark:text-neutral-300 sm:text-right"></div>`;
+      card.children[0].children[0].textContent = item.rule;
+      card.children[0].children[1].textContent = item.std;
+      card.children[1].textContent = item.ex;
+      box.appendChild(card);
+    });
+  } else if (activeGrammarSec === "pronouns") {
+    const tbl = document.createElement("div");
+    tbl.className = "overflow-x-auto rounded-xl border border-neutral-200 dark:border-neutral-800";
+    tbl.innerHTML = `<table class="w-full text-left text-xs"><thead class="bg-neutral-100 dark:bg-neutral-800/80 text-neutral-600 dark:text-neutral-300"><tr><th class="p-2.5 font-semibold">Person</th><th class="p-2.5 font-semibold">Singular</th><th class="p-2.5 font-semibold">Dual</th><th class="p-2.5 font-semibold">Plural</th></tr></thead><tbody class="devanagari divide-y divide-neutral-200/70 dark:divide-neutral-800"></tbody></table>`;
+    const tb = tbl.querySelector("tbody");
+    rows.forEach(r => {
+      const tr = document.createElement("tr");
+      [r.person, r.sg, r.du, r.pl].forEach((val, idx) => {
+        const td = document.createElement("td");
+        td.className = "p-2.5 " + (idx === 0 ? "font-medium text-neutral-900 dark:text-white" : "text-neutral-700 dark:text-neutral-300");
+        td.textContent = val;
+        tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+    box.appendChild(tbl);
+  } else if (activeGrammarSec === "animacy") {
+    rows.forEach(r => {
+      const card = document.createElement("div");
+      card.className = "rounded-xl border border-neutral-200/80 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-800/30 p-3 space-y-1";
+      card.innerHTML = `<div class="text-xs font-semibold text-neutral-900 dark:text-white"></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs devanagari"><div class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200/70 dark:border-neutral-800"></div><div class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200/70 dark:border-neutral-800"></div></div><div class="devanagari text-[11px] text-neutral-500 dark:text-neutral-400"></div>`;
+      card.children[0].textContent = r.fn;
+      card.children[1].children[0].textContent = "Inanimate: " + r.inan;
+      card.children[1].children[1].textContent = "Animate: " + r.anim;
+      card.children[2].textContent = r.ex;
+      box.appendChild(card);
+    });
+  } else if (activeGrammarSec === "cases") {
+    rows.forEach(r => {
+      const card = document.createElement("div");
+      card.className = "rounded-xl border border-neutral-200/80 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-800/30 p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2";
+      const left = document.createElement("div");
+      left.innerHTML = `<div class="text-xs font-semibold text-neutral-900 dark:text-white"></div><div class="devanagari text-[11px] text-amber-700 dark:text-amber-400"></div>`;
+      left.children[0].textContent = r.name;
+      left.children[1].textContent = "Marker: " + r.marker;
+      const right = document.createElement("div");
+      right.className = "sm:text-right";
+      right.innerHTML = `<div class="devanagari text-xs font-medium text-neutral-800 dark:text-neutral-200"></div><div class="text-[11px] text-neutral-500 dark:text-neutral-400"></div>`;
+      right.children[0].textContent = r.ex;
+      right.children[1].textContent = r.mean;
+      card.append(left, right);
+      box.appendChild(card);
+    });
+  } else if (activeGrammarSec === "tenses") {
+    rows.forEach(r => {
+      const card = document.createElement("div");
+      card.className = "rounded-xl border border-neutral-200/80 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-800/30 p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2";
+      const left = document.createElement("div");
+      left.innerHTML = `<div class="text-xs font-semibold text-neutral-900 dark:text-white"></div><div class="devanagari text-[11px] text-amber-700 dark:text-amber-400 font-mono"></div>`;
+      left.children[0].textContent = r.name;
+      left.children[1].textContent = r.pat;
+      const right = document.createElement("div");
+      right.className = "flex items-center gap-2";
+      const txt = document.createElement("div");
+      txt.className = "sm:text-right";
+      txt.innerHTML = `<div class="devanagari text-xs font-medium text-neutral-800 dark:text-neutral-200"></div><div class="text-[11px] text-neutral-500 dark:text-neutral-400"></div>`;
+      txt.children[0].textContent = r.ex;
+      txt.children[1].textContent = r.mean;
+      const spk = document.createElement("button");
+      spk.type = "button";
+      spk.className = "shrink-0 text-[11px] font-medium px-2 py-1 rounded-md border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100";
+      spk.textContent = "Listen";
+      spk.onclick = () => speak(r.ex, "hi-IN");
+      right.append(txt, spk);
+      card.append(left, right);
+      box.appendChild(card);
+    });
+  } else if (activeGrammarSec === "idioms") {
+    rows.forEach(r => {
+      const card = document.createElement("div");
+      card.className = "rounded-xl border border-neutral-200/80 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-800/30 p-3 flex items-center justify-between gap-2";
+      const left = document.createElement("div");
+      left.innerHTML = `<div class="flex items-center gap-2"><span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300"></span><span class="devanagari text-sm font-semibold text-neutral-900 dark:text-white"></span></div><div class="devanagari text-xs text-neutral-600 dark:text-neutral-300 mt-1"></div>`;
+      left.querySelector("span").textContent = r.type;
+      left.querySelectorAll("span")[1].textContent = r.m;
+      left.children[1].textContent = r.mean;
+      const spk = document.createElement("button");
+      spk.type = "button";
+      spk.className = "shrink-0 text-[11px] font-medium px-2 py-1 rounded-md border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100";
+      spk.textContent = "Listen";
+      spk.onclick = () => speak(r.m, "hi-IN");
+      card.append(left, spk);
+      box.appendChild(card);
+    });
+  } else if (activeGrammarSec === "vocab") {
+    const search = document.createElement("input");
+    search.type = "text";
+    search.value = vocabFilter;
+    search.placeholder = "Filter words, Hindi, English…";
+    search.className = "devanagari w-full sm:max-w-xs bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/30";
+    const listWrap = document.createElement("div");
+    listWrap.className = "grid grid-cols-1 sm:grid-cols-2 gap-2";
+
+    const drawVocab = () => {
+      listWrap.innerHTML = "";
+      const q = vocabFilter.trim().toLowerCase();
+      const filtered = rows.filter(r => !q || r.m.toLowerCase().includes(q) || r.hi.toLowerCase().includes(q) || r.kind.toLowerCase().includes(q));
+      if (!filtered.length) {
+        listWrap.innerHTML = `<div class="col-span-full text-xs text-neutral-500 py-4 text-center">No matching vocabulary entries.</div>`;
+        return;
+      }
+      filtered.forEach(r => {
+        const card = document.createElement("div");
+        card.className = "rounded-xl border border-neutral-200/80 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-800/30 p-3 flex items-center justify-between gap-2";
+        const left = document.createElement("div");
+        left.innerHTML = `<div class="flex items-center gap-2"><span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300"></span><span class="devanagari text-sm font-semibold text-neutral-900 dark:text-white"></span></div><div class="devanagari text-xs text-neutral-600 dark:text-neutral-300 mt-1"></div>`;
+        left.querySelector("span").textContent = r.kind;
+        left.querySelectorAll("span")[1].textContent = r.m;
+        left.children[1].textContent = r.hi + " · " + r.extra;
+        const spk = document.createElement("button");
+        spk.type = "button";
+        spk.className = "shrink-0 text-[11px] font-medium px-2 py-1 rounded-md border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100";
+        spk.textContent = "Listen";
+        spk.onclick = () => speak(r.m.replace(/↔/g, ", "), "hi-IN");
+        card.append(left, spk);
+        listWrap.appendChild(card);
+      });
+    };
+    search.addEventListener("input", () => { vocabFilter = search.value; drawVocab(); });
+    box.append(search, listWrap);
+    drawVocab();
+  } else if (activeGrammarSec === "conjugator") {
+    const controls = document.createElement("div");
+    controls.className = "grid grid-cols-1 sm:grid-cols-2 gap-2";
+    const vSel = document.createElement("select");
+    vSel.className = "devanagari bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 rounded-lg px-3 py-2 text-xs";
+    CONJ_VERBS.forEach(v => {
+      const o = document.createElement("option");
+      o.value = v.id; o.textContent = v.label; vSel.appendChild(o);
+    });
+    vSel.value = conjVerbId;
+    const tSel = document.createElement("select");
+    tSel.className = "devanagari bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 rounded-lg px-3 py-2 text-xs";
+    CONJ_TENSES.forEach(t => {
+      const o = document.createElement("option");
+      o.value = t.id; o.textContent = t.label; tSel.appendChild(o);
+    });
+    tSel.value = conjTenseId;
+    controls.append(vSel, tSel);
+
+    const tbl = document.createElement("div");
+    tbl.className = "overflow-x-auto rounded-xl border border-neutral-200 dark:border-neutral-800";
+    const drawConj = () => {
+      const verb = CONJ_VERBS.find(v => v.id === conjVerbId) || CONJ_VERBS[0];
+      tbl.innerHTML = `<table class="w-full text-left text-xs"><thead class="bg-neutral-100 dark:bg-neutral-800/80 text-neutral-600 dark:text-neutral-300"><tr><th class="p-2.5 font-semibold">Pronoun</th><th class="p-2.5 font-semibold">Conjugated Form</th><th class="p-2.5 text-right font-semibold">Audio</th></tr></thead><tbody class="devanagari divide-y divide-neutral-200/70 dark:divide-neutral-800"></tbody></table>`;
+      const tb = tbl.querySelector("tbody");
+      CONJ_PRONOUNS.forEach(p => {
+        const form = conjugateForm(verb, conjTenseId, p.suf);
+        const tr = document.createElement("tr");
+        const td1 = document.createElement("td");
+        td1.className = "p-2.5 text-neutral-600 dark:text-neutral-400";
+        td1.textContent = p.person;
+        const td2 = document.createElement("td");
+        td2.className = "p-2.5 font-semibold text-neutral-900 dark:text-white";
+        td2.textContent = form;
+        const td3 = document.createElement("td");
+        td3.className = "p-2.5 text-right";
+        const spk = document.createElement("button");
+        spk.type = "button";
+        spk.className = "text-[11px] font-medium px-2 py-1 rounded-md border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100";
+        spk.textContent = "Listen";
+        spk.onclick = () => speak(form, "hi-IN");
+        td3.appendChild(spk);
+        tr.append(td1, td2, td3);
+        tb.appendChild(tr);
+      });
+    };
+    vSel.addEventListener("change", () => { conjVerbId = vSel.value; drawConj(); });
+    tSel.addEventListener("change", () => { conjTenseId = tSel.value; drawConj(); });
+    box.append(controls, tbl);
+    drawConj();
+  } else if (activeGrammarSec === "quiz") {
+    if (quizIdx >= QUIZ_QUESTIONS.length) {
+      const done = document.createElement("div");
+      done.className = "rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-800/30 p-6 text-center space-y-3";
+      done.innerHTML = `<div class="text-base font-semibold text-neutral-900 dark:text-white">Score: ${quizScore} / ${QUIZ_QUESTIONS.length}</div><p class="text-xs text-neutral-500 dark:text-neutral-400">You finished the Hasada Mundari grammar quiz.</p>`;
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.className = "px-4 py-2 rounded-lg bg-neutral-900 dark:bg-amber-600 text-white text-xs font-medium hover:opacity-90 transition";
+      retry.textContent = "Restart Quiz";
+      retry.onclick = () => { quizIdx = 0; quizScore = 0; quizAnswered = false; renderGrammar("quiz"); };
+      done.appendChild(retry);
+      box.appendChild(done);
+      return;
+    }
+    const item = QUIZ_QUESTIONS[quizIdx];
+    const card = document.createElement("div");
+    card.className = "rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-800/30 p-4 space-y-3";
+    const meta = document.createElement("div");
+    meta.className = "flex items-center justify-between text-[11px] font-medium text-neutral-500 dark:text-neutral-400";
+    meta.innerHTML = `<span>Question ${quizIdx + 1} of ${QUIZ_QUESTIONS.length}</span><span>Score: ${quizScore}</span>`;
+    const qEl = document.createElement("div");
+    qEl.className = "devanagari text-sm font-semibold text-neutral-900 dark:text-white";
+    qEl.textContent = item.q;
+    const optsWrap = document.createElement("div");
+    optsWrap.className = "grid grid-cols-1 sm:grid-cols-2 gap-2";
+    const expEl = document.createElement("div");
+    expEl.className = "hidden devanagari text-xs rounded-lg p-3 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300";
+    const nextBtn = document.createElement("button");
+    nextBtn.type = "button";
+    nextBtn.className = "hidden px-4 py-1.5 rounded-lg bg-neutral-900 dark:bg-amber-600 text-white text-xs font-medium hover:opacity-90 transition";
+    nextBtn.textContent = quizIdx + 1 < QUIZ_QUESTIONS.length ? "Next Question" : "View Score";
+    nextBtn.onclick = () => { quizIdx++; quizAnswered = false; renderGrammar("quiz"); };
+
+    item.opts.forEach((opt, i) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "devanagari text-left px-3 py-2.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs font-medium text-neutral-800 dark:text-neutral-200 hover:border-amber-500 transition";
+      btn.textContent = opt;
+      btn.onclick = () => {
+        if (quizAnswered) return;
+        quizAnswered = true;
+        if (i === item.ans) {
+          quizScore++;
+          btn.className = "devanagari text-left px-3 py-2.5 rounded-lg border border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-xs font-semibold text-emerald-800 dark:text-emerald-300";
+        } else {
+          btn.className = "devanagari text-left px-3 py-2.5 rounded-lg border border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-xs font-semibold text-rose-800 dark:text-rose-300";
+          optsWrap.children[item.ans].className = "devanagari text-left px-3 py-2.5 rounded-lg border border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-xs font-semibold text-emerald-800 dark:text-emerald-300";
+        }
+        expEl.textContent = item.exp;
+        expEl.classList.remove("hidden");
+        nextBtn.classList.remove("hidden");
+        meta.children[1].textContent = "Score: " + quizScore;
+      };
+      optsWrap.appendChild(btn);
+    });
+    card.append(meta, qEl, optsWrap, expEl, nextBtn);
+    box.appendChild(card);
+  }
+}
+
+// Rule matching
+const norm = s => String(s).toLowerCase().replace(/\([^)]*\)/g, " ").replace(/[?।!,;]/g, " ").replace(/\s+/g, " ").trim();
+function matchRule(text) {
+  const rawNorm = norm(normalizeHasadaMundari(text));
+  const l = HINGLISH_SYNONYMS[rawNorm] ? norm(HINGLISH_SYNONYMS[rawNorm]) : rawNorm;
+  const lHl = /[ऀ-ॿ]/.test(rawNorm) ? norm(devaToHinglish(rawNorm)) : rawNorm;
+  let strong = null, loose = null;
+  for (const r of state.rules) for (const raw of getKeywordsWithHinglish(r)) {
+    const k = norm(raw); if (!k) continue;
+    const multi = k.includes(" "), ascii = !/[^\x00-\x7F]/.test(k);
+    if (!multi && k.length < (ascii ? 3 : 4)) continue;
+    const target = ascii ? (l === rawNorm ? lHl : l) : l;
+    const hit = ascii
+      ? (new RegExp("(^|[^a-z0-9])" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|[^a-z0-9])").test(target) ||
+         new RegExp("(^|[^a-z0-9])" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|[^a-z0-9])").test(rawNorm))
+      : l.includes(k);
+    if (!hit) continue;
+    const c = { rule: r, keyword: raw, score: k.length + (l === k ? 100 : 0) + (r.q ? 1000 : 0) };
+    if (multi) { if (!strong || c.score > strong.score) strong = c; }
+    else if (!loose || c.score > loose.score) loose = c;
+  }
+  return strong ? { ...strong, exact: true } : loose ? { ...loose, exact: false } : null;
+}
+
+function ruleReply(text) {
+  const m = matchRule(text);
+  if (m) {
+    if (!m.rule.q && m.rule.m.includes("?")) {
+      return {
+        mundari: "—",
+        hindi: "इस सवाल का जवाब अभी dataset में जोड़ा नहीं गया है।",
+        english: "Matched question “" + m.rule.m + "” (" + m.rule.e + "), but no answer is paired yet. Add an input → output pair in Phrasebook.",
+        verified: false,
+        warn: true,
+        badge: "Unpaired question (no echo)"
+      };
+    }
+    return {
+      mundari: m.rule.m,
+      hinglish: getEntryHinglish(m.rule).munHl,
+      hindi: m.rule.h,
+      english: m.rule.e,
+      verified: true,
+      badge: m.rule.q ? ("Q→A reply · " + (m.rule.note || m.rule.category || "matched")) : ("Phrasebook entry · keyword: “" + m.keyword + "”")
+    };
+  }
+  return {
+    mundari: "इयाः निये जागर राः नियम बानो।",
+    hindi: "इस सवाल का कोई नियम अभी नहीं है।",
+    english: "No phrase rule for that yet. Add one in Phrasebook or switch to Grounded AI mode.",
+    verified: false,
+    warn: true,
+    badge: "No keyword matched"
+  };
+}
+
+function buildMessages(fallbackUserText) {
+  const book = state.rules.map(r => r.m + " | HI: " + r.h + " | EN: " + r.e).join("\n");
+  const sys = $("sys").value.trim() +
+    "\n\nVerified phrasebook (the only trusted Mundari source):\n" + book +
+    "\n\nReply ONLY with JSON: {\"mundari\":\"\",\"hinglish\":\"\",\"hindi\":\"\",\"english\":\"\",\"trust\":\"phrasebook\"|\"grammar\"|\"unverified\",\"verified\":true|false}. Set trust=\"phrasebook\" and verified=true if the Mundari text matches the verified phrasebook directly. Set trust=\"grammar\" and verified=true if you composed a grammatically correct Hasada Mundari reply using Dr. Mansidh Barayud's grammar rules (orthography, animacy, pronouns, tenses) even if not word-for-word in the phrasebook. Set trust=\"unverified\" and verified=false ONLY if you are unsure of a Mundari word or phrase and clearly note that in english.";
+  const msgs = [];
+  for (const t of state.turns) {
+    if (t.role === "user") msgs.push({ role: "user", content: t.text });
+    else if (t.src === "llm") msgs.push({ role: "assistant", content: JSON.stringify({ mundari: t.mundari, hindi: t.hindi, english: t.english, trust: t.trust || (t.verified ? "phrasebook" : "unverified"), verified: !!t.verified }) });
+  }
+  if ((!msgs.length || msgs[msgs.length - 1].role !== "user") && fallbackUserText) {
+    msgs.push({ role: "user", content: String(fallbackUserText).trim() });
+  }
+  if (msgs.length) msgs[0].content = sys + "\n\nUser message:\n" + msgs[0].content;
+  return msgs;
+}
+
+function parseJsonReply(rawText) {
+  const cleaned = String(rawText || "").replace(/^```(?:json)?/i, "").replace(/```$/i, "").trim();
+  const match = cleaned.match(/\{[\s\S]*\}/);
+  const obj = JSON.parse(match ? match[0] : cleaned);
+  const rawTrust = String(obj.trust || "").toLowerCase();
+  const trust = (rawTrust === "phrasebook" || rawTrust === "grammar" || rawTrust === "unverified")
+    ? rawTrust
+    : (obj.verified === false ? "unverified" : "phrasebook");
+  const isVerified = trust === "phrasebook" || trust === "grammar";
+  return {
+    mundari: obj.mundari && obj.mundari !== "—" ? normalizeHasadaMundari(String(obj.mundari)) : "—",
+    hinglish: String(obj.hinglish || (obj.mundari && obj.mundari !== "—" ? devaToHinglish(obj.mundari) : "")),
+    hindi: String(obj.hindi || ""),
+    english: String(obj.english || ""),
+    trust,
+    verified: isVerified,
+    warn: trust === "unverified",
+    src: "llm"
+  };
+}
+
+// Grounded AI Reply (Demo Simulator, Gemini API, or Custom HTTPS Endpoint)
+async function llmReply(userText) {
+  if (state.provider === "demo") {
+    await new Promise(res => setTimeout(res, 420));
+    const m = matchRule(userText);
+    if (m && m.exact) {
+      return {
+        mundari: m.rule.m,
+        hinglish: getEntryHinglish(m.rule).munHl,
+        hindi: m.rule.h,
+        english: m.rule.e,
+        verified: true,
+        warn: false,
+        src: "llm",
+        badge: "Grounded AI (sim) · verified in phrasebook"
+      };
+    }
+    if (m) {
+      return {
+        mundari: "—",
+        hindi: "",
+        english: "Only a loose keyword (“" + m.keyword + "”) matched, not a full phrase. Try the full phrase or add it in Phrasebook.",
+        verified: false,
+        warn: true,
+        badge: "Loose match ignored"
+      };
+    }
+    return {
+      mundari: "—",
+      hindi: "यह शब्द या वाक्य सत्यापित शब्द-संग्रह (phrasebook) में नहीं है।",
+      english: "Not verified: I couldn't find this in your verified Mundari phrasebook, so I won't invent a word. Add it in Phrasebook or configure a live API key in Settings.",
+      verified: false,
+      warn: true,
+      src: "llm",
+      badge: "Grounded AI (sim) · NOT verified"
+    };
+  }
+
+  if (state.provider === "gemini") {
+    const key = $("inpGeminiKey").value.trim();
+    const model = $("inpGeminiModel").value.trim() || "gemini-2.5-flash";
+    if (!key) {
+      return {
+        mundari: "—",
+        hindi: "",
+        english: "Add your Gemini API key in Voice & Settings to call the live model.",
+        verified: false,
+        warn: true,
+        badge: "Missing API key"
+      };
+    }
+    try {
+      const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key);
+      const msgs = buildMessages(userText);
+      const contents = msgs.map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] }));
+      const resp = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents, generationConfig: { responseMimeType: "application/json" } })
+      });
+      if (!resp.ok) {
+        let errMsg = "HTTP " + resp.status;
+        try {
+          const errJson = await resp.json();
+          if (errJson?.error?.message) errMsg += " — " + errJson.error.message;
+        } catch (_) {}
+        throw new Error(errMsg);
+      }
+      const data = await resp.json();
+      const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      const parsed = parseJsonReply(text);
+      parsed.badge = parsed.trust === "phrasebook"
+        ? "Gemini · verified in phrasebook"
+        : parsed.trust === "grammar"
+          ? "Gemini · grammar-guided"
+          : "Gemini · NOT verified";
+      return parsed;
+    } catch (e) {
+      return {
+        mundari: "—",
+        hindi: "",
+        english: "Live Gemini request failed (" + (e.message || "network error") + "). Check your API key or model name.",
+        verified: false,
+        warn: true,
+        badge: "API error"
+      };
+    }
+  }
+
+  // Hugging Face / Fine-tuned Mundari model endpoint
+  if (state.provider === "hf") {
+    const hfUrl = $("inpHfUrl").value.trim();
+    const hfToken = $("inpHfToken").value.trim();
+    if (!hfUrl || !hfUrl.startsWith("https://")) {
+      return {
+        mundari: "—",
+        hindi: "",
+        english: "Enter a valid https:// Hugging Face Inference URL in Voice & Settings.",
+        verified: false,
+        warn: true,
+        badge: "Missing HF URL"
+      };
+    }
+    try {
+      const headers = { "Content-Type": "application/json" };
+      if (hfToken) headers["Authorization"] = "Bearer " + hfToken;
+      const msgs = buildMessages(userText);
+      const prompt = msgs.map(m => (m.role === "assistant" ? "Assistant: " : "User: ") + m.content).join("\n\n") + "\n\nAssistant:";
+      const resp = await fetch(hfUrl, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ inputs: prompt, parameters: { max_new_tokens: 220, temperature: 0.2, return_full_text: false } })
+      });
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      const data = await resp.json();
+      const rawText = Array.isArray(data) ? (data[0]?.generated_text || "") : (data.generated_text || (typeof data === "string" ? data : JSON.stringify(data)));
+      try {
+        const parsed = parseJsonReply(rawText);
+        parsed.badge = parsed.verified ? "HF Mundari · grounded" : "HF Mundari · AI reply";
+        return parsed;
+      } catch (_) {
+        const clean = String(rawText || "").trim();
+        return {
+          mundari: clean || "—",
+          hinglish: clean ? devaToHinglish(clean) : "",
+          hindi: "",
+          english: "Free-text reply from Hugging Face model (verify spelling with a native speaker).",
+          verified: false,
+          warn: false,
+          src: "llm",
+          badge: "HF Mundari · live model"
+        };
+      }
+    } catch (e) {
+      return {
+        mundari: "—",
+        hindi: "",
+        english: "Hugging Face endpoint failed (" + (e.message || "network error") + "). Check URL/token or try again.",
+        verified: false,
+        warn: true,
+        badge: "HF error"
+      };
+    }
+  }
+
+  // Custom HTTPS / OpenAI-compatible endpoint (e.g. Cloudflare Worker)
+  const url = $("inpCustomUrl").value.trim();
+  const cKey = $("inpCustomKey").value.trim();
+  const cModel = $("inpCustomModel").value.trim();
+  if (!url || !url.startsWith("https://")) {
+    return {
+      mundari: "—",
+      hindi: "",
+      english: "Enter a valid https:// endpoint in Voice & Settings.",
+      verified: false,
+      warn: true,
+      badge: "Invalid endpoint"
+    };
+  }
+  try {
+    const headers = { "Content-Type": "application/json" };
+    if (cKey) headers["Authorization"] = "Bearer " + cKey;
+    const payload = cModel ? { model: cModel, messages: buildMessages(userText) } : { messages: buildMessages(userText) };
+    const resp = await fetch(url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload)
+    });
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    const data = await resp.json();
+    const content = data.choices?.[0]?.message?.content;
+    const raw = content || (typeof data === "string" ? data : JSON.stringify(data));
+    try {
+      const parsed = parseJsonReply(raw);
+      parsed.badge = parsed.trust === "phrasebook"
+        ? "Custom LLM · verified in phrasebook"
+        : parsed.trust === "grammar"
+          ? "Custom LLM · grammar-guided"
+          : "Custom LLM · NOT verified";
+      return parsed;
+    } catch (_) {
+      return {
+        mundari: String(raw || "—").trim(),
+        hinglish: devaToHinglish(String(raw || "")),
+        hindi: "",
+        english: "Unstructured reply from custom LLM endpoint.",
+        verified: false,
+        warn: false,
+        src: "llm",
+        badge: "Custom LLM · live"
+      };
+    }
+  } catch (e) {
+    return {
+      mundari: "—",
+      hindi: "",
+      english: "Custom endpoint failed (" + (e.message || "network error") + ").",
+      verified: false,
+      warn: true,
+      badge: "Endpoint error"
+    };
+  }
+}
+
+// TTS
+function loadVoices() {
+  const sel = $("selVoice");
+  if (!("speechSynthesis" in window)) {
+    sel.innerHTML = '<option value="">Not supported in this browser</option>';
+    $("ttsSupportNote").textContent = "Speech synthesis unavailable.";
+    return;
+  }
+  const voices = window.speechSynthesis.getVoices() || [];
+  sel.innerHTML = "";
+  const defOpt = document.createElement("option");
+  defOpt.value = "";
+  defOpt.textContent = "Auto (prefer Hindi / Devanagari)";
+  sel.appendChild(defOpt);
+  const sorted = [...voices].sort((a, b) => {
+    const aHi = a.lang.toLowerCase().startsWith("hi") ? -1 : a.lang.toLowerCase().includes("in") ? 0 : 1;
+    const bHi = b.lang.toLowerCase().startsWith("hi") ? -1 : b.lang.toLowerCase().includes("in") ? 0 : 1;
+    return aHi - bHi || a.name.localeCompare(b.name);
+  });
+  sorted.forEach(v => {
+    const o = document.createElement("option");
+    o.value = v.voiceURI;
+    o.textContent = v.name + " (" + v.lang + ")";
+    sel.appendChild(o);
+  });
+  sel.value = state.ttsVoiceURI || "";
+  const hasHi = sorted.some(v => v.lang.toLowerCase().startsWith("hi"));
+  $("ttsSupportNote").textContent = hasHi ? "Hindi/Devanagari voice available." : "Using browser fallback voice.";
+}
+
+function speakTurnText(turn) {
+  let text = turn.mundari && turn.mundari !== "—" ? turn.mundari : (turn.hindi || turn.english || "");
+  if (state.ttsText === "mundari_hindi") text = [turn.mundari !== "—" ? turn.mundari : "", turn.hindi].filter(Boolean).join(". ");
+  else if (state.ttsText === "hindi") text = turn.hindi || turn.english;
+  else if (state.ttsText === "hinglish") text = turn.hinglish || devaToHinglish(turn.mundari);
+  else if (state.ttsText === "english") text = turn.english || turn.hindi;
+  const useEn = state.ttsText === "english" || (turn.mundari === "—" && !turn.hindi);
+  speak(text, useEn ? "en-IN" : "hi-IN");
+}
+
+function cleanForSpeech(text) {
+  return normalizeHasadaMundari(String(text || ""))
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/[:;]+/g, "")
+    .replace(/[।]/g, ". ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function speak(text, preferredLang = "hi-IN") {
+  const spoken = cleanForSpeech(text);
+  if (!spoken || spoken === "—") { toast("Nothing to read aloud"); return; }
+  if (!("speechSynthesis" in window)) { toast("Text-to-speech not supported here"); return; }
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(spoken);
+    const voices = window.speechSynthesis.getVoices() || [];
+    let chosen = null;
+    if (state.ttsVoiceURI) chosen = voices.find(v => v.voiceURI === state.ttsVoiceURI);
+    if (!chosen) chosen = voices.find(v => v.lang.toLowerCase().startsWith(preferredLang.split("-")[0])) || voices.find(v => v.lang.toLowerCase().includes("in"));
+    if (chosen) u.voice = chosen;
+    u.lang = chosen ? chosen.lang : preferredLang;
+    u.rate = state.ttsRate;
+    u.onstart = () => { $("bStopSpeak").classList.remove("hidden"); };
+    u.onend = () => { $("bStopSpeak").classList.add("hidden"); };
+    u.onerror = () => { $("bStopSpeak").classList.add("hidden"); };
+    window.speechSynthesis.speak(u);
+  } catch (e) {
+    toast("Audio playback failed");
+  }
+}
+
+// Voice Input (STT)
+function initSpeechRec() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    $("bMic").title = "Voice input unavailable in this browser";
+    $("bMic").classList.add("opacity-50");
+    return null;
+  }
+  const r = new SR();
+  r.continuous = false;
+  r.interimResults = true;
+  r.onstart = () => {
+    listening = true;
+    $("bMic").classList.add("mic-active", "bg-rose-600", "text-white", "border-rose-600");
+    $("bMic").classList.remove("bg-slate-50", "dark:bg-slate-800", "text-slate-700", "dark:text-slate-200");
+    $("voiceStatus").classList.remove("hidden");
+    $("voiceStatusText").textContent = "Listening (" + state.recLang + ")… speak now";
+  };
+  r.onresult = e => {
+    let transcript = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      transcript += e.results[i][0].transcript;
+    }
+    $("inp").value = transcript;
+  };
+  r.onerror = e => {
+    toast(e.error === "not-allowed" ? "Microphone permission denied" : "Voice input error: " + e.error);
+  };
+  r.onend = () => {
+    listening = false;
+    $("bMic").classList.remove("mic-active", "bg-rose-600", "text-white", "border-rose-600");
+    $("bMic").classList.add("bg-slate-50", "dark:bg-slate-800", "text-slate-700", "dark:text-slate-200");
+    $("voiceStatus").classList.add("hidden");
+    const spokenText = $("inp").value.trim();
+    if (state.autoSendVoice && spokenText) {
+      $("inp").value = "";
+      send(spokenText);
+    }
+  };
+  return r;
+}
+
+function toggleMic() {
+  if (!recognition) recognition = initSpeechRec();
+  if (!recognition) { toast("Voice input not supported in this browser"); return; }
+  if (listening) {
+    try { recognition.stop(); } catch (e) {}
+  } else {
+    try {
+      recognition.lang = state.recLang;
+      recognition.start();
+    } catch (e) {
+      toast("Could not start microphone");
+    }
+  }
+}
+
+// Send message
+async function send(text) {
+  text = String(text || "").trim();
+  if (!text || state.busy) return;
+  state.busy = true;
+  $("send").disabled = true;
+  state.turns.push({ role: "user", text });
+  renderChat();
+  renderTokens(text);
+  renderPayload();
+
+  let r;
+  if (state.mode === "rule") {
+    r = ruleReply(text);
+  } else {
+    state.turns.push({ role: "bot", mundari: "…", hindi: "", english: "Checking phrasebook guardrails…", badge: "Processing", thinking: true });
+    renderChat();
+    r = await llmReply(text);
+    state.turns.pop();
+  }
+  state.turns.push({ role: "bot", ...r });
+  state.busy = false;
+  $("send").disabled = false;
+  renderChat();
+  renderPayload();
+  if (state.autoSpeak) speakTurnText(r);
+}
+
+// Render Chat
+function renderChat() {
+  const c = $("chat");
+  c.innerHTML = "";
+  if (!state.turns.length) {
+    const empty = document.createElement("div");
+    empty.className = "m-auto text-center max-w-sm py-8 px-4";
+    empty.innerHTML = `
+      <div class="devanagari text-2xl font-semibold text-neutral-900 dark:text-white mb-1">जोहार!</div>
+      <div class="text-xs font-medium text-neutral-500 dark:text-neutral-400">Pick a phrase below or type a message to begin.</div>
+    `;
+    c.appendChild(empty);
+    return;
+  }
+
+  state.turns.forEach((t) => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-col " + (t.role === "user" ? "items-end" : "items-start");
+
+    const bubble = document.createElement("div");
+    if (t.role === "user") {
+      bubble.className = "devanagari max-w-[85%] sm:max-w-[75%] px-4 py-2.5 rounded-2xl rounded-br-sm bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 text-sm";
+      bubble.textContent = t.text;
+    } else {
+      bubble.className = "max-w-[92%] sm:max-w-[82%] px-4 py-3 rounded-2xl rounded-bl-sm border " +
+        (t.warn
+          ? "bg-rose-50/70 dark:bg-rose-950/30 border-rose-200/80 dark:border-rose-900/50"
+          : "bg-white dark:bg-neutral-900 border-neutral-200/80 dark:border-neutral-800");
+
+      const mEl = document.createElement("div");
+      mEl.className = "devanagari text-base font-medium text-slate-900 dark:text-white";
+      mEl.textContent = t.mundari;
+      bubble.appendChild(mEl);
+
+      if (state.showTr) {
+        const hlText = t.hinglish || (t.mundari && t.mundari !== "—" ? devaToHinglish(t.mundari) : "");
+        if (hlText && t.mundari && t.mundari !== "—") {
+          const hlEl = document.createElement("div");
+          hlEl.className = "text-xs text-amber-700 dark:text-amber-300/90 mt-1 italic";
+          hlEl.innerHTML = '<span class="not-italic font-semibold text-amber-600 dark:text-amber-400 mr-1">HL</span>';
+          hlEl.appendChild(document.createTextNode(hlText));
+          bubble.appendChild(hlEl);
+        }
+        if (t.hindi) {
+          const hEl = document.createElement("div");
+          hEl.className = "devanagari text-xs text-slate-600 dark:text-slate-300 mt-1.5";
+          hEl.innerHTML = '<span class="font-semibold text-slate-500 dark:text-slate-400 mr-1">HI</span>';
+          hEl.appendChild(document.createTextNode(t.hindi));
+          bubble.appendChild(hEl);
+        }
+        if (t.english) {
+          const eEl = document.createElement("div");
+          eEl.className = "text-xs text-slate-600 dark:text-slate-300 mt-0.5";
+          eEl.innerHTML = '<span class="font-semibold text-slate-500 dark:text-slate-400 mr-1">EN</span>';
+          eEl.appendChild(document.createTextNode(t.english));
+          bubble.appendChild(eEl);
+        }
+      }
+
+      if (!t.thinking) {
+        const actions = document.createElement("div");
+        actions.className = "flex items-center gap-2 mt-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/70";
+        const spkBtn = document.createElement("button");
+        spkBtn.type = "button";
+        spkBtn.className = "inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-400 hover:underline";
+        spkBtn.textContent = "Listen";
+        spkBtn.onclick = () => speakTurnText(t);
+
+        const cpBtn = document.createElement("button");
+        cpBtn.type = "button";
+        cpBtn.className = "inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200";
+        cpBtn.textContent = "Copy";
+        cpBtn.onclick = () => copyText([t.mundari, (t.hinglish || (t.mundari && t.mundari !== "—" ? devaToHinglish(t.mundari) : "")) && ("HL: " + (t.hinglish || devaToHinglish(t.mundari))), t.hindi && "HI: " + t.hindi, t.english && "EN: " + t.english].filter(Boolean).join("\n"), "Reply copied");
+
+        actions.appendChild(spkBtn);
+        actions.appendChild(cpBtn);
+        bubble.appendChild(actions);
+      }
+    }
+
+    wrap.appendChild(bubble);
+
+    if (t.role === "bot" && t.badge) {
+      const b = document.createElement("div");
+      b.className = "text-[11px] mt-1 px-1 " + (t.warn ? "text-rose-600 dark:text-rose-400" : t.trust === "grammar" ? "text-amber-600 dark:text-amber-400" : "text-slate-400 dark:text-slate-500");
+      b.textContent = t.badge;
+      wrap.appendChild(b);
+    }
+
+    c.appendChild(wrap);
+  });
+  c.scrollTop = c.scrollHeight;
+}
+
+// Tokens Visualizer
+function renderTokens(text) {
+  const parts = text.match(/[\u0900-\u097F]+|[A-Za-z0-9]+|[^\sA-Za-z0-9\u0900-\u097F]/g) || [];
+  const out = [];
+  for (const p of parts) {
+    if (/[\u0900-\u097F]/.test(p) && p.length > 2) {
+      for (let i = 0; i < p.length; i += 2) out.push({ tok: p.slice(i, i + 2), dev: true });
+    } else if (p.length > 7) {
+      out.push({ tok: p.slice(0, 4), dev: false }, { tok: p.slice(4), dev: false });
+    } else {
+      out.push({ tok: p, dev: /[\u0900-\u097F]/.test(p) });
+    }
+  }
+  const box = $("toks");
+  box.innerHTML = "";
+  out.forEach(item => {
+    const s = document.createElement("span");
+    s.className = "tok-chip devanagari " + (item.dev
+      ? "bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200 border border-amber-200/70 dark:border-amber-800/60"
+      : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700");
+    s.textContent = item.tok;
+    s.title = item.dev ? "Devanagari chunk (" + item.tok.length + " code units)" : "Latin/symbol token";
+    box.appendChild(s);
+  });
+  const bytes = new TextEncoder().encode(text).length;
+  $("tokN").textContent = out.length + " est. tokens";
+  $("statChars").textContent = text.length;
+  $("statBytes").textContent = bytes;
+  $("statToks").textContent = out.length;
+  $("tokStats").classList.remove("hidden");
+}
+
+function renderPayload() {
+  const providerLabel = state.mode === "rule"
+    ? "Rule-based (local keyword matcher)"
+    : state.provider === "gemini"
+      ? ($("inpGeminiModel").value.trim() || "gemini-2.5-flash")
+      : state.provider === "custom"
+        ? ($("inpCustomUrl").value.trim() || "Custom HTTPS endpoint")
+        : "Grounded AI Simulator (offline)";
+  $("payload").textContent = JSON.stringify({ provider: providerLabel, messages: buildMessages() }, null, 2);
+}
+
+// Phrasebook Manager
+function populateCategorySelect() {
+  const sel = $("phraseCategory");
+  const prev = sel.value || "ALL";
+  const cats = [...new Set(state.rules.map(r => r.category || r.note || "Custom"))];
+  sel.innerHTML = '<option value="ALL">All categories (' + state.rules.length + ')</option>';
+  cats.forEach(c => {
+    const cnt = state.rules.filter(r => (r.category || r.note || "Custom") === c).length;
+    const o = document.createElement("option");
+    o.value = c;
+    o.textContent = c + " (" + cnt + ")";
+    sel.appendChild(o);
+  });
+  sel.value = cats.includes(prev) ? prev : "ALL";
+}
+
+function renderPhrasebook() {
+  populateCategorySelect();
+  const q = $("phraseSearch").value.trim().toLowerCase();
+  const cat = $("phraseCategory").value || "ALL";
+  const list = $("phraseList");
+  list.innerHTML = "";
+  $("phraseCountBadge").textContent = state.rules.length;
+
+  const filtered = state.rules.filter(r => {
+    const rCat = r.category || r.note || "Custom";
+    if (cat !== "ALL" && rCat !== cat) return false;
+    if (!q) return true;
+    const _hl = devaToHinglish((r.q || "") + " " + r.m + " " + r.h).toLowerCase();
+    return _hl.includes(q) || (r.q || "").toLowerCase().includes(q) || (r.qh || "").toLowerCase().includes(q) || (r.qe || "").toLowerCase().includes(q) || r.m.toLowerCase().includes(q) || r.h.toLowerCase().includes(q) || r.e.toLowerCase().includes(q) || rCat.toLowerCase().includes(q) || r.k.some(k => String(k).toLowerCase().includes(q));
+  });
+
+  if (!filtered.length) {
+    list.innerHTML = '<div class="col-span-full text-center py-8 text-xs text-slate-500 dark:text-slate-400">No phrases match your search.</div>';
+    return;
+  }
+
+  filtered.forEach(r => {
+    const card = document.createElement("div");
+    card.className = "rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 flex flex-col justify-between gap-2";
+
+    const top = document.createElement("div");
+    const badgeLabel = r.q ? (r.note || r.category || "Q&A") : (r.note || r.category || "Custom");
+    if (r.q) {
+      top.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div class="devanagari text-xs font-semibold text-amber-700 dark:text-amber-400"></div>
+          <span class="shrink-0 text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"></span>
+        </div>
+        <div class="devanagari text-[11px] text-slate-500 dark:text-slate-400 mt-0.5"></div>
+        <div class="devanagari text-base font-semibold text-slate-900 dark:text-white mt-1.5 pt-1.5 border-t border-slate-200/70 dark:border-slate-700/70"></div>
+        <div class="devanagari text-xs text-slate-600 dark:text-slate-300 mt-1"></div>
+        <div class="text-xs text-slate-600 dark:text-slate-300 mt-0.5"></div>
+      `;
+      const qDivs = top.querySelectorAll(":scope > div");
+      qDivs[0].querySelector("div").textContent = "Q: " + r.q;
+      qDivs[0].querySelector("span").textContent = badgeLabel;
+      qDivs[1].textContent = [r.qh && ("HI: " + r.qh), r.qe && ("EN: " + r.qe)].filter(Boolean).join(" · ");
+      qDivs[2].textContent = "A: " + r.m;
+      qDivs[3].textContent = "HI: " + r.h;
+      qDivs[4].textContent = "EN: " + r.e;
+    } else {
+      const head = document.createElement("div");
+      head.className = "flex items-start justify-between gap-2";
+      const mEl = document.createElement("div");
+      mEl.className = "devanagari text-base font-semibold text-slate-900 dark:text-white";
+      mEl.textContent = r.m;
+      const tag = document.createElement("span");
+      tag.className = "shrink-0 text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300";
+      tag.textContent = badgeLabel;
+      head.append(mEl, tag);
+      const hEl = document.createElement("div");
+      hEl.className = "devanagari text-xs text-slate-600 dark:text-slate-300 mt-1";
+      hEl.textContent = "HI: " + r.h;
+      const eEl = document.createElement("div");
+      eEl.className = "text-xs text-slate-600 dark:text-slate-300 mt-0.5";
+      eEl.textContent = "EN: " + r.e;
+      top.append(head, hEl, eEl);
+    }
+
+    const kwWrap = document.createElement("div");
+    kwWrap.className = "flex flex-wrap gap-1 mt-2";
+    r.k.forEach(k => {
+      const chip = document.createElement("span");
+      chip.className = "devanagari text-[10px] px-2 py-0.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300";
+      chip.textContent = k;
+      kwWrap.appendChild(chip);
+    });
+    top.appendChild(kwWrap);
+
+    const bot = document.createElement("div");
+    bot.className = "flex items-center justify-between pt-2 border-t border-slate-200/70 dark:border-slate-700/70";
+    const left = document.createElement("div");
+    left.className = "flex items-center gap-3";
+
+    const tryBtn = document.createElement("button");
+    tryBtn.type = "button";
+    tryBtn.className = "text-[11px] font-semibold text-amber-700 dark:text-amber-400 hover:underline";
+    tryBtn.textContent = "Try in chat";
+    tryBtn.onclick = () => { setTab("chat"); send(r.k[0] || r.m); };
+
+    const spkBtn = document.createElement("button");
+    spkBtn.type = "button";
+    spkBtn.className = "text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:underline";
+    spkBtn.textContent = "🔊 Speak";
+    spkBtn.onclick = () => speak(r.m, "hi-IN");
+
+    left.appendChild(tryBtn);
+    left.appendChild(spkBtn);
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "text-[11px] font-medium text-rose-600 dark:text-rose-400 hover:underline";
+    delBtn.textContent = "Remove";
+    delBtn.onclick = () => {
+      openConfirm("Remove phrase?", "This removes “" + r.m + "” from the active phrasebook.", () => {
+        state.rules = state.rules.filter(x => x.id !== r.id);
+        savePrefs();
+        renderPhrasebook();
+        updateBanner();
+        renderPayload();
+        toast("Phrase removed");
+      });
+    };
+
+    bot.appendChild(left);
+    bot.appendChild(delBtn);
+
+    card.appendChild(top);
+    card.appendChild(bot);
+    list.appendChild(card);
+  });
+}
+
+function updateProviderFields() {
+  $("geminiFields").classList.toggle("hidden", state.provider !== "gemini");
+  $("hfFields").classList.toggle("hidden", state.provider !== "hf");
+  $("customFields").classList.toggle("hidden", state.provider !== "custom");
+  updateBanner();
+  renderPayload();
+}
+
+// Wire Events
+function init() {
+  loadSaved();
+  applyTheme();
+  setTab("chat");
+  setMode("rule");
+
+  // Populate starters
+  STARTERS.forEach(s => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "devanagari shrink-0 px-3 py-1 rounded-full text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-amber-400 hover:text-amber-700 dark:hover:text-amber-300 transition";
+    b.textContent = s;
+    b.onclick = () => send(s);
+    $("chips").appendChild(b);
+  });
+
+  // Sync settings UI
+  $("bTr").textContent = "Trans: " + (state.showTr ? "On" : "Off");
+  $("chkAutoSpeak").checked = state.autoSpeak;
+  function syncVoiceBtn() {
+    $("bVoiceToggle").textContent = state.autoSpeak ? "Voice: On" : "Voice: Off";
+    $("bVoiceToggle").className = state.autoSpeak
+      ? "px-2.5 py-1.5 rounded-lg text-xs font-medium border border-neutral-900/15 dark:border-amber-500/40 bg-neutral-100 dark:bg-amber-950/30 text-neutral-900 dark:text-amber-300 hover:bg-neutral-200/70 transition"
+      : "px-2.5 py-1.5 rounded-lg text-xs font-medium border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition";
+  }
+  syncVoiceBtn();
+  $("bVoiceToggle").onclick = () => {
+    state.autoSpeak = !state.autoSpeak;
+    $("chkAutoSpeak").checked = state.autoSpeak;
+    syncVoiceBtn();
+    savePrefs();
+    if (!state.autoSpeak && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    toast(state.autoSpeak ? "Voice replies enabled" : "Voice replies muted");
+  };
+  $("selTtsText").value = state.ttsText;
+  $("rngRate").value = state.ttsRate;
+  $("lblRate").textContent = state.ttsRate.toFixed(2) + "x";
+  $("selRecLang").value = state.recLang;
+  $("selProvider").value = state.provider;
+  updateProviderFields();
+
+  if ("speechSynthesis" in window) {
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+  } else {
+    loadVoices();
+  }
+
+  // Event bindings
+  document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
+  document.querySelectorAll(".gsec-btn").forEach(b => b.addEventListener("click", () => renderGrammar(b.dataset.gsec)));
+  renderGrammar("orthography");
+  $("bRule").onclick = () => setMode("rule");
+  $("bLlm").onclick = () => setMode("llm");
+  $("bTheme").onclick = () => { state.dark = !state.dark; applyTheme(); savePrefs(); };
+  $("bTr").onclick = () => {
+    state.showTr = !state.showTr;
+    $("bTr").textContent = "Trans: " + (state.showTr ? "On" : "Off");
+    savePrefs();
+    renderChat();
+  };
+  $("bStopSpeak").onclick = () => { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); $("bStopSpeak").classList.add("hidden"); };
+  $("bReset").onclick = () => {
+    state.turns = [];
+    renderChat();
+    renderPayload();
+    $("toks").textContent = "Send a message to inspect Devanagari chunk splits and estimated token overhead.";
+    $("tokN").textContent = "";
+    $("tokStats").classList.add("hidden");
+    toast("Chat cleared");
+  };
+  $("bMic").onclick = toggleMic;
+  $("form").addEventListener("submit", e => {
+    e.preventDefault();
+    const val = $("inp").value;
+    $("inp").value = "";
+    send(val);
+  });
+  $("bCopyPayload").onclick = () => copyText($("payload").textContent, "Payload JSON copied");
+
+  // Phrasebook events
+  $("phraseSearch").addEventListener("input", renderPhrasebook);
+  $("phraseCategory").addEventListener("change", renderPhrasebook);
+  $("addPhraseForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const m = $("newM").value.trim();
+    const h = $("newH").value.trim();
+    const en = $("newE").value.trim();
+    const k = $("newK").value.split(",").map(s => s.trim()).filter(Boolean);
+    if (!m || !h || !en || !k.length) return;
+    state.rules.unshift({ id: "u" + Date.now(), m, h, e: en, k, note: "Custom" });
+    $("newM").value = ""; $("newH").value = ""; $("newE").value = ""; $("newK").value = "";
+    savePrefs();
+    renderPhrasebook();
+    updateBanner();
+    renderPayload();
+    toast("Phrase added");
+  });
+  $("bExportBook").onclick = () => {
+    const blob = new Blob([JSON.stringify(state.rules, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "mundari_phrasebook.json";
+    a.click();
+    toast("Exported phrasebook JSON");
+  };
+  $("importBookInput").addEventListener("change", e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        const flat = [];
+        if (parsed && Array.isArray(parsed.content)) {
+          parsed.content.forEach(item => {
+            if (!item || !Array.isArray(item.pairs)) return;
+            const byLang = {};
+            item.pairs.forEach(p => { if (p && p.lang) byLang[p.lang] = p; });
+            const mun = byLang.mun || {}, hi = byLang.hi || {}, en = byLang.en || {};
+            const cat = String(item.category || parsed.dataset || "Imported");
+            flat.push({
+              category: cat,
+              q: mun.input || "", qh: hi.input || "", qe: en.input || "",
+              m: mun.output || "", h: hi.output || "", e: en.output || "",
+              k: [mun.input, hi.input, en.input].filter(Boolean),
+              note: parsed.dataset || cat
+            });
+          });
+        } else if (!Array.isArray(parsed)) {
+          throw new Error("Expected a JSON array or { content: [...] } dataset");
+        }
+        if (Array.isArray(parsed))
+        parsed.forEach(item => {
+          if (item && Array.isArray(item.conversations)) {
+            const cat = String(item.category || "Imported");
+            item.conversations.forEach(c => {
+              if (c && c.question && c.answer) {
+                flat.push({
+                  category: cat,
+                  q: c.question.mundari, qh: c.question.hindi, qe: c.question.english,
+                  m: c.answer.mundari, h: c.answer.hindi, e: c.answer.english,
+                  note: c.answer.note || cat
+                });
+              } else {
+                flat.push({ ...c, category: cat, note: cat });
+              }
+            });
+          } else {
+            flat.push(item);
+          }
+        });
+        const normalized = flat.map((x, idx) => ({
+          id: String(x.id || "imp" + Date.now() + "_" + idx),
+          category: String(x.category || x.note || "Imported"),
+          ...(x.q ? { q: String(x.q).trim(), qh: String(x.qh || "").trim(), qe: String(x.qe || "").trim() } : {}),
+          m: String(x.m || x.mundari || "").trim(),
+          h: String(x.h || x.hindi || "").trim(),
+          e: String(x.e || x.english || "").trim(),
+          k: Array.isArray(x.k || x.keywords) ? (x.k || x.keywords).map(String) : String(x.k || x.keywords || x.m || x.mundari || "").split(/[,\s]+/).map(s => s.trim()).filter(s => s.length >= 2),
+          note: String(x.category || x.note || "Imported")
+        })).filter(x => x.m && (x.h || x.e));
+        if (!normalized.length) throw new Error("No valid entries found");
+        state.rules = normalized;
+        savePrefs();
+        renderPhrasebook();
+        updateBanner();
+        renderPayload();
+        toast("Imported " + normalized.length + " phrases");
+      } catch (err) {
+        toast("Import failed: " + err.message);
+      }
+      e.target.value = "";
+    };
+    reader.readAsText(file);
+  });
+  $("bRestoreBook").onclick = () => {
+    openConfirm("Restore default phrasebook?", "This restores all 96 verified entries (including idioms, proverbs, and grammar examples).", () => {
+      state.rules = JSON.parse(JSON.stringify(DEFAULT_RULES));
+      savePrefs();
+      renderPhrasebook();
+      updateBanner();
+      renderPayload();
+      toast("Defaults restored");
+    });
+  };
+
+  // Settings events
+  $("chkAutoSpeak").addEventListener("change", e => { state.autoSpeak = e.target.checked; syncVoiceBtn(); savePrefs(); });
+  $("selTtsText").addEventListener("change", e => { state.ttsText = e.target.value; savePrefs(); });
+  $("selVoice").addEventListener("change", e => { state.ttsVoiceURI = e.target.value; savePrefs(); });
+  $("rngRate").addEventListener("input", e => { state.ttsRate = parseFloat(e.target.value); $("lblRate").textContent = state.ttsRate.toFixed(2) + "x"; savePrefs(); });
+  $("selRecLang").addEventListener("change", e => { state.recLang = e.target.value; savePrefs(); });
+  $("bTestVoice").onclick = () => speakTurnText({ mundari: DEFAULT_RULES[0].m, hindi: DEFAULT_RULES[0].h, english: DEFAULT_RULES[0].e });
+  $("selProvider").addEventListener("change", e => { state.provider = e.target.value; savePrefs(); updateProviderFields(); });
+  $("inpGeminiModel").addEventListener("input", renderPayload);
+  $("inpCustomUrl").addEventListener("input", renderPayload);
+  $("sys").addEventListener("input", () => { savePrefs(); renderPayload(); });
+  ["inpGeminiKey","inpGeminiModel","inpHfUrl","inpHfToken","inpCustomUrl","inpCustomKey","inpCustomModel"].forEach(id => {
+    const el = $(id);
+    if (el) el.addEventListener("input", () => { savePrefs(); renderPayload(); });
+  });
+  $("bTestBrain").addEventListener("click", async () => {
+    $("brainTestStatus").textContent = "Testing…";
+    const r = await llmReply("आमअ: लुतुम चिना: तना ?");
+    if (!r.warn || r.mundari !== "—") {
+      $("brainTestStatus").textContent = "Connected ✓ (" + (r.badge || "OK") + ")";
+      toast("Brain ready: " + r.mundari);
+    } else {
+      $("brainTestStatus").textContent = "Failed: " + (r.english || r.badge);
+    }
+  });
+
+  // Modal events
+  $("modalCancel").onclick = closeConfirm;
+  $("modalOk").onclick = () => { const cb = modalCallback; closeConfirm(); if (cb) cb(); };
+  $("modalBackdrop").addEventListener("click", e => { if (e.target === $("modalBackdrop")) closeConfirm(); });
+
+  renderChat();
+  renderPhrasebook();
+  renderPayload();
+}
+
+init();
+
+
+// Live Tribal Language Mode
+let liveDir = "auto";
+let liveRec = null;
+let liveActive = false;
+let liveLastOut = { mundari: "जोहार!", hinglish: "johar!", hindi: "जोहार / नमस्ते!", english: "Greetings! Ready for live voice conversation." };
+
+function setLiveDir(d) {
+  liveDir = d;
+  document.querySelectorAll(".live-dir-btn").forEach(b => {
+    const on = b.dataset.dir === d;
+    b.className = "live-dir-btn px-2 py-1.5 rounded-lg text-[11px] font-medium transition " +
+      (on ? "bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white shadow-xs" : "text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white");
+  });
+}
+
+function renderLiveQuickPad() {
+  const pad = $("liveQuickPad");
+  if (!pad) return;
+  pad.innerHTML = "";
+  const picks = ["आमअ: लुतुम चिना: तना ?", "चिलिका मेना मेय ?", "जोहार हाले !", "हातु रे अस्पताल बानो:।", "मोटर कोता: रेपे दे: तना ?", "जपा: नाड़े: रे जान पीटि मेना ?", "अइञ् ओकोए तनिञ् ?"];
+  picks.forEach(p => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "devanagari px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-amber-400 hover:text-amber-700 dark:hover:text-amber-300 transition";
+    btn.textContent = p;
+    btn.onclick = () => processLiveInput(p);
+    pad.appendChild(btn);
+  });
+}
+
+function updateLiveCard(out, badge, isWarn = false) {
+  liveLastOut = out;
+  $("liveOutMun").textContent = out.mundari || "—";
+  $("liveOutHl").textContent = out.hinglish ? ("HL: " + out.hinglish) : "";
+  $("liveOutHi").textContent = out.hindi ? ("HI: " + out.hindi) : "";
+  $("liveOutEn").textContent = out.english ? ("EN: " + out.english) : "";
+  $("liveBadge").textContent = badge;
+  $("liveReplyCard").className = "w-full text-left rounded-2xl p-4 space-y-1.5 border " +
+    (isWarn
+      ? "bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900/60"
+      : "bg-amber-50/70 dark:bg-amber-950/30 border-amber-200/80 dark:border-amber-800/60");
+}
+
+async function processLiveInput(text) {
+  const cleaned = String(text || "").trim();
+  if (!cleaned) return;
+  $("liveHeard").textContent = cleaned;
+  let r;
+  if (state.mode === "llm") {
+    $("liveModeStatus").textContent = "Thinking…";
+    updateLiveCard({ mundari: "…", hinglish: "", hindi: "", english: "Asking live tribal language brain…" }, "Live AI brain", false);
+    r = await llmReply(cleaned);
+    // Fallback to verified local phrasebook if live API errors out
+    if (r.warn && /error|missing|invalid|key|endpoint/i.test(r.badge || "")) {
+      const fb = ruleReply(cleaned);
+      if (fb.verified) {
+        r = { ...fb, badge: "Offline fallback · " + (fb.badge || "phrasebook") };
+      }
+    }
+  } else {
+    r = ruleReply(cleaned);
+  }
+  const hl = r.hinglish || (r.mundari && r.mundari !== "—" ? devaToHinglish(r.mundari) : "");
+  const out = { mundari: r.mundari, hinglish: hl, hindi: r.hindi, english: r.english };
+  updateLiveCard(out, r.verified ? (r.badge || "Verified match") : (r.badge || "Not verified"), !!r.warn);
+
+  // Pick spoken text based on chosen Live direction
+  let speakText = r.mundari && r.mundari !== "—" ? r.mundari : (r.hindi || r.english);
+  let speakLang = "hi-IN";
+  if (liveDir === "mun-hi") {
+    speakText = r.hindi || r.english || r.mundari;
+    speakLang = r.hindi ? "hi-IN" : "en-IN";
+  } else if (liveDir === "en-mun" || liveDir === "hi-mun" || liveDir === "auto") {
+    speakText = r.mundari && r.mundari !== "—" ? r.mundari : (r.hindi || r.english);
+    speakLang = (r.mundari && r.mundari !== "—") || r.hindi ? "hi-IN" : "en-IN";
+  }
+  speakLiveThenMaybeLoop(speakText, speakLang);
+}
+
+function speakLiveThenMaybeLoop(text, lang) {
+  const spoken = cleanForSpeech(text);
+  if (!spoken || !("speechSynthesis" in window)) {
+    if ($("chkLiveLoop").checked && liveActive) setTimeout(() => startLiveListening(), 500);
+    return;
+  }
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(spoken);
+    const voices = window.speechSynthesis.getVoices() || [];
+    const chosen = (state.ttsVoiceURI && voices.find(v => v.voiceURI === state.ttsVoiceURI))
+      || voices.find(v => v.lang.toLowerCase().startsWith(lang.split("-")[0]))
+      || voices.find(v => v.lang.toLowerCase().includes("in"));
+    if (chosen) u.voice = chosen;
+    u.lang = chosen ? chosen.lang : lang;
+    u.rate = state.ttsRate;
+    u.onstart = () => { $("liveModeStatus").textContent = "Speaking…"; $("bStopSpeak").classList.remove("hidden"); };
+    u.onend = () => {
+      $("bStopSpeak").classList.add("hidden");
+     
+      $("liveModeStatus").textContent = "Ready";
+      if ($("chkLiveLoop").checked && liveActive && !$("tab-live").classList.contains("hidden")) {
+        setTimeout(() => startLiveListening(), 450);
+      }
+    };
+    u.onerror = () => { $("bStopSpeak").classList.add("hidden"); $("liveModeStatus").textContent = "Ready"; };
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+function initLiveRec() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return null;
+  const r = new SR();
+  r.continuous = false;
+  r.interimResults = true;
+  r.onstart = () => {
+    liveActive = true;
+    $("liveModeStatus").textContent = "Listening…";
+    $("liveOrbLabel").textContent = "Listening…";
+    $("bLiveOrb").classList.add("mic-active", "from-rose-500", "to-red-600");
+    $("bLiveOrb").classList.remove("from-amber-500", "to-orange-600");
+  };
+  r.onresult = e => {
+    let t = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) t += e.results[i][0].transcript;
+    $("liveHeard").textContent = t;
+  };
+  r.onerror = e => {
+    liveActive = false;
+    $("liveModeStatus").textContent = e.error === "not-allowed" ? "Mic blocked" : "Error";
+    toast(e.error === "not-allowed" ? "Allow microphone permission in Chrome" : "Voice error: " + e.error);
+  };
+  r.onend = () => {
+    $("liveOrbLabel").textContent = "Tap to speak";
+    $("bLiveOrb").classList.remove("mic-active", "from-rose-500", "to-red-600");
+    $("bLiveOrb").classList.add("from-amber-500", "to-orange-600");
+    const heard = $("liveHeard").textContent.trim();
+    if (liveActive && heard && !heard.startsWith("Tap the mic orb")) {
+      processLiveInput(heard);
+    } else {
+      liveActive = false;
+      $("liveModeStatus").textContent = "Ready";
+    }
+  };
+  return r;
+}
+
+function startLiveListening() {
+  if (!liveRec) liveRec = initLiveRec();
+  if (!liveRec) { toast("Voice recognition not supported here"); return; }
+  try {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    liveRec.lang = liveDir === "en-mun" ? "en-IN" : state.recLang;
+    liveRec.start();
+  } catch (e) {}
+}
+
+function initLiveModeUI() {
+  document.querySelectorAll(".live-dir-btn").forEach(b => b.addEventListener("click", () => setLiveDir(b.dataset.dir)));
+  setLiveDir("auto");
+  renderLiveQuickPad();
+  $("bLiveOrb").addEventListener("click", () => {
+    if (liveActive && liveRec) {
+      liveActive = false;
+      try { liveRec.stop(); } catch (e) {}
+      $("liveModeStatus").textContent = "Stopped";
+    } else {
+      startLiveListening();
+    }
+  });
+  $("bLiveSpeakAgain").addEventListener("click", () => {
+    const txt = liveDir === "mun-hi" ? (liveLastOut.hindi || liveLastOut.english) : (liveLastOut.mundari !== "—" ? liveLastOut.mundari : liveLastOut.hindi);
+    speak(txt, liveDir === "mun-hi" && !liveLastOut.hindi ? "en-IN" : "hi-IN");
+  });
+  $("bLiveCopy").addEventListener("click", () => {
+    copyText([liveLastOut.mundari, liveLastOut.hinglish && ("HL: " + liveLastOut.hinglish), liveLastOut.hindi && ("HI: " + liveLastOut.hindi), liveLastOut.english && ("EN: " + liveLastOut.english)].filter(Boolean).join("\n"), "Live reply copied");
+  });
+}
+initLiveModeUI();
+
+// PWA Service Worker & Install Prompt
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+let deferredPrompt = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const btn = document.getElementById("bInstall");
+  if (btn) btn.classList.remove("hidden");
+});
+const installBtnEl = document.getElementById("bInstall");
+if (installBtnEl) {
+  installBtnEl.addEventListener("click", async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === "accepted") toast("App installed!");
+    deferredPrompt = null;
+    installBtnEl.classList.add("hidden");
+  });
+}
+</script>
+</body>
+</html>
